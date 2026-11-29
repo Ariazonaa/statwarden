@@ -5,6 +5,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Security
+
+- **WebSocket mask keys come from `crypto/rand`.** `gorilla/websocket` is raised
+  past 1.5.3 to the upstream commit that fixes GO-2026-6278. There is no tagged
+  release with the fix yet. A `/ws` handshake whose `Upgrade` header is not
+  `websocket` now answers 426 instead of 400.
+- **Image builds pick up Alpine security fixes again.** The package layer was
+  replayed from the CI cache, so `libpq` and `postgresql17-client` stayed at
+  versions with known vulnerabilities after fixed packages were published.
+
 ## [0.2.1] - 2026-11-11
 
 ### Fixed
