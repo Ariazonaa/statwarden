@@ -118,9 +118,9 @@
 					spellcheck={false}
 				/>
 				<div class="row">
-					<PillButton variant="secondary" size="sm" onclick={copy}
-						>{t('settings.webhookCopy')}</PillButton
-					>
+					<PillButton variant="secondary" size="sm" onclick={copy}>
+						{t('settings.webhookCopy')}
+					</PillButton>
 					<span class="spacer"></span>
 					<PillButton variant="ghost" size="sm" onclick={() => (draft = null)}>
 						{t('common.cancel')}

@@ -111,16 +111,16 @@
 			{#each filtered as e (e.id)}
 				<li>
 					<span class="ico" aria-hidden="true">
-						<svg viewBox="0 0 24 24"
-							><path
+						<svg viewBox="0 0 24 24">
+							<path
 								d={icon(e.targetType)}
 								fill="none"
 								stroke="currentColor"
 								stroke-width="1.7"
 								stroke-linecap="round"
 								stroke-linejoin="round"
-							/></svg
-						>
+							/>
+						</svg>
 					</span>
 					<div class="body">
 						<span class="line">

@@ -24,8 +24,8 @@
 	aria-disabled={inert || undefined}
 	{...rest}
 >
-	<svg viewBox="0 0 16 16" aria-hidden="true"
-		><circle cx="5" cy="4" r="1.2" /><circle cx="11" cy="4" r="1.2" /><circle
+	<svg viewBox="0 0 16 16" aria-hidden="true">
+		<circle cx="5" cy="4" r="1.2" /><circle cx="11" cy="4" r="1.2" /><circle
 			cx="5"
 			cy="8"
 			r="1.2"
@@ -33,8 +33,8 @@
 			cx="11"
 			cy="12"
 			r="1.2"
-		/></svg
-	>
+		/>
+	</svg>
 </button>
 
 <style>

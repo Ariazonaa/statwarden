@@ -28,10 +28,9 @@
 	});
 </script>
 
-<svelte:head
-	><title>{template ? t('title.cloneMonitor') : t('title.newMonitor')} · Statwarden</title
-	></svelte:head
->
+<svelte:head>
+	<title>{template ? t('title.cloneMonitor') : t('title.newMonitor')} · Statwarden</title>
+</svelte:head>
 
 <h1 class="title">{template ? t('title.cloneMonitor') : t('title.newMonitor')}</h1>
 
