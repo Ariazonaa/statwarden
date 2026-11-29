@@ -106,10 +106,19 @@ FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5
 # picks up the branch's security fixes instead of freezing whatever the cached
 # base layer happened to carry.
 #
+# APK_REFRESH is what makes that true in CI, where layers are cached between runs.
+# Nothing in this instruction changes when the branch publishes a fix, so the
+# upgrade ran once and was replayed from the cache ever after: the image scan
+# found postgresql17-client 17.11 while 17.12 was in the branch index. image.yml
+# passes a value unique to each run, and the SAME one to its scan build and its
+# push build, so the amd64 layer that is pushed is the one that was scanned. A
+# local build leaves it empty and caches this step as usual.
+#
 # /data/backups is 0700: a dump holds every password hash, session and API-key
 # hash in the database, and nobody but this user has reason to list it. (A bind
 # mount replaces the directory with the host's, whose mode is the operator's to
 # set — docker-compose.yml says how.)
+ARG APK_REFRESH=""
 RUN apk upgrade --no-cache \
     && apk add --no-cache ca-certificates tzdata postgresql17-client \
     && addgroup -S -g 10001 statwarden && adduser -S -u 10001 -G statwarden statwarden \
