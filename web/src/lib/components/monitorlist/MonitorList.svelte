@@ -537,8 +537,8 @@
 			</span>
 		{/if}
 		<label class="ml-search">
-			<svg viewBox="0 0 16 16" aria-hidden="true"
-				><circle
+			<svg viewBox="0 0 16 16" aria-hidden="true">
+				<circle
 					cx="6.75"
 					cy="6.75"
 					r="4.75"
@@ -550,8 +550,8 @@
 					stroke="currentColor"
 					stroke-width="1.8"
 					stroke-linecap="round"
-				/></svg
-			>
+				/>
+			</svg>
 			<input
 				type="search"
 				bind:value={monitorList.search}
@@ -567,15 +567,15 @@
 			aria-controls="ml-filters"
 			onclick={() => (filtersOpen = !filtersOpen)}
 		>
-			<svg viewBox="0 0 24 24" aria-hidden="true"
-				><path
+			<svg viewBox="0 0 24 24" aria-hidden="true">
+				<path
 					d="M4 6h16M7 12h10M10 18h4"
 					fill="none"
 					stroke="currentColor"
 					stroke-width="2"
 					stroke-linecap="round"
-				/></svg
-			>
+				/>
+			</svg>
 			{monitorList.activeFilters > 0
 				? t('monitorList.filtersActive', { n: monitorList.activeFilters })
 				: t('monitorList.filters')}
@@ -589,14 +589,14 @@
 				aria-label={t('monitorList.more')}
 				onclick={() => (moreOpen = !moreOpen)}
 			>
-				<svg viewBox="0 0 24 24" aria-hidden="true"
-					><circle cx="5" cy="12" r="1.6" fill="currentColor" /><circle
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="5" cy="12" r="1.6" fill="currentColor" /><circle
 						cx="12"
 						cy="12"
 						r="1.6"
 						fill="currentColor"
-					/><circle cx="19" cy="12" r="1.6" fill="currentColor" /></svg
-				>
+					/><circle cx="19" cy="12" r="1.6" fill="currentColor" />
+				</svg>
 			</button>
 			{#if moreOpen}
 				<div class="ml-menu" role="menu">
@@ -791,15 +791,15 @@
 						aria-expanded={open}
 						onclick={() => (collapsed = { ...collapsed, [sec.key]: open })}
 					>
-						<svg class="chev" class:shut={!open} viewBox="0 0 24 24" aria-hidden="true"
-							><path
+						<svg class="chev" class:shut={!open} viewBox="0 0 24 24" aria-hidden="true">
+							<path
 								d="m6 9 6 6 6-6"
 								fill="none"
 								stroke="currentColor"
 								stroke-width="2.2"
 								stroke-linecap="round"
-							/></svg
-						>
+							/>
+						</svg>
 						<span class="ml-folder-info">
 							<StatusPill status={worstStatus(sec.items)} label={folderUptime(sec.items)} />
 							<span class="ml-folder-name">{sec.label}</span>
@@ -866,8 +866,9 @@
 		</div>
 	{/if}
 	{#snippet footer()}
-		<PillButton variant="ghost" onclick={() => (tagDialog = false)}>{t('common.cancel')}</PillButton
-		>
+		<PillButton variant="ghost" onclick={() => (tagDialog = false)}>
+			{t('common.cancel')}
+		</PillButton>
 		<PillButton loading={bulkBusy} disabled={tagPicks.length === 0} onclick={bulkTag}>
 			{t('dashboard.bulkTagApply')}
 		</PillButton>
@@ -882,9 +883,9 @@
 	<Select label={t('dashboard.folder')} bind:value={movePick} options={moveOptions} />
 	<p class="dlgtext">{t('dashboard.bulkMoveHint')}</p>
 	{#snippet footer()}
-		<PillButton variant="ghost" onclick={() => (moveDialog = false)}
-			>{t('common.cancel')}</PillButton
-		>
+		<PillButton variant="ghost" onclick={() => (moveDialog = false)}>
+			{t('common.cancel')}
+		</PillButton>
 		<PillButton loading={bulkBusy} onclick={bulkMove}>{t('dashboard.bulkMoveApply')}</PillButton>
 	{/snippet}
 </Modal>

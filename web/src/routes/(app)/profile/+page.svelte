@@ -469,8 +469,10 @@
 					<PillButton
 						loading={passwordSaving}
 						disabled={!currentPassword || !newPassword || !confirmPassword}
-						onclick={savePassword}>{t('profile.changePassword')}</PillButton
+						onclick={savePassword}
 					>
+						{t('profile.changePassword')}
+					</PillButton>
 				</div>
 			</GlassCard>
 			<GlassCard title={t('profile.twofa')} subtitle={t('profile.twofaSub')}>

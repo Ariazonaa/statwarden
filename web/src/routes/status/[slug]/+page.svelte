@@ -437,9 +437,9 @@
 					error={passwordError ? t('public.passwordWrong') : undefined}
 					required
 				/>
-				<PillButton type="submit" variant="primary" loading={unlocking}
-					>{t('public.passwordSubmit')}</PillButton
-				>
+				<PillButton type="submit" variant="primary" loading={unlocking}>
+					{t('public.passwordSubmit')}
+				</PillButton>
 			</form>
 		</GlassCard>
 	{:else if data}
@@ -564,11 +564,9 @@
 					<article class="incident resolved ds-glass">
 						<div class="incident-head">
 							<h3>{inc.title}</h3>
-							<span class="inc-status"
-								>{t('public.resolved')}{inc.resolved_at
-									? ` · ${absoluteTime(inc.resolved_at)}`
-									: ''}</span
-							>
+							<span class="inc-status">
+								{t('public.resolved')}{inc.resolved_at ? ` · ${absoluteTime(inc.resolved_at)}` : ''}
+							</span>
 						</div>
 						<!-- The retrospective. Only ever present when the server published
 						     it: a draft is stripped from this payload before it is built
@@ -586,17 +584,19 @@
 									<span
 										class="pmcaret"
 										class:open={openPostmortems.has(incidentKey(inc))}
-										aria-hidden="true">›</span
+										aria-hidden="true"
 									>
+										›
+									</span>
 									{openPostmortems.has(incidentKey(inc))
 										? t('public.postmortemHide')
 										: t('public.postmortemShow')}
 									{#if inc.postmortem_published_at}
-										<span class="pmdate"
-											>{t('public.postmortemPosted', {
+										<span class="pmdate">
+											{t('public.postmortemPosted', {
 												date: absoluteTime(inc.postmortem_published_at)
-											})}</span
-										>
+											})}
+										</span>
 									{/if}
 								</button>
 								{#if openPostmortems.has(incidentKey(inc))}
@@ -617,8 +617,9 @@
 				<a class="archive-link" href="/status/{slug}/history">{t('public.archiveLink')}</a>
 			{/if}
 			{#if data.footer_text}<span>{data.footer_text}</span>{/if}
-			<span class="foot-updated">{t('public.asOf', { time: absoluteTime(data.generated_at) })}</span
-			>
+			<span class="foot-updated">
+				{t('public.asOf', { time: absoluteTime(data.generated_at) })}
+			</span>
 		</footer>
 	{:else if loadError}
 		<GlassCard class="loaderror">

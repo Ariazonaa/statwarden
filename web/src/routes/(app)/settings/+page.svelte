@@ -504,9 +504,9 @@
 							</div>
 						</div>
 						<div class="save">
-							<PillButton loading={savingSettings} onclick={saveSettings}
-								>{t('settings.saveChanges')}</PillButton
-							>
+							<PillButton loading={savingSettings} onclick={saveSettings}>
+								{t('settings.saveChanges')}
+							</PillButton>
 						</div>
 					{/if}
 				</GlassCard>
@@ -546,14 +546,15 @@
 							<div>
 								<strong>{s.userAgent}</strong>
 								{#if s.current}<span class="cur">{t('settings.thisDevice')}</span>{/if}
-								<span class="sub"
-									>{s.ip} · {t('settings.activePrefix')} <RelativeTime value={s.lastSeenAt} /></span
-								>
+								<span class="sub">
+									{s.ip} · {t('settings.activePrefix')}
+									<RelativeTime value={s.lastSeenAt} />
+								</span>
 							</div>
 							{#if !s.current}
-								<PillButton variant="ghost" size="sm" onclick={() => revokeSession(s.id)}
-									>{t('common.revoke')}</PillButton
-								>
+								<PillButton variant="ghost" size="sm" onclick={() => revokeSession(s.id)}>
+									{t('common.revoke')}
+								</PillButton>
 							{/if}
 						</li>
 					{/each}
@@ -562,8 +563,9 @@
 		{:else if current === 'api-keys'}
 			<GlassCard subtitle={t('settings.apiKeysSub')}>
 				{#snippet actions()}
-					<PillButton size="sm" onclick={() => (keyModal = true)}>{t('settings.newKey')}</PillButton
-					>
+					<PillButton size="sm" onclick={() => (keyModal = true)}>
+						{t('settings.newKey')}
+					</PillButton>
 				{/snippet}
 				{#if keys.length === 0}
 					<p class="muted">{t('settings.noKeys')}</p>
@@ -587,9 +589,9 @@
 										{/if}
 									</span>
 								</div>
-								<PillButton variant="ghost" size="sm" onclick={() => revokeKey(k.id)}
-									>{t('common.revoke')}</PillButton
-								>
+								<PillButton variant="ghost" size="sm" onclick={() => revokeKey(k.id)}>
+									{t('common.revoke')}
+								</PillButton>
 							</li>
 						{/each}
 					</ul>
@@ -641,8 +643,10 @@
 							variant="secondary"
 							size="sm"
 							disabled={importing}
-							onclick={() => configInput?.click()}>{t('settings.importChoose')}</PillButton
+							onclick={() => configInput?.click()}
 						>
+							{t('settings.importChoose')}
+						</PillButton>
 					</div>
 					<div class="xfer-row">
 						<div class="xfer-txt">
@@ -653,8 +657,10 @@
 							variant="secondary"
 							size="sm"
 							disabled={importing}
-							onclick={() => kumaInput?.click()}>{t('settings.importKumaChoose')}</PillButton
+							onclick={() => kumaInput?.click()}
 						>
+							{t('settings.importKumaChoose')}
+						</PillButton>
 					</div>
 				</div>
 				<input
@@ -684,12 +690,12 @@
 						/>
 					</div>
 					<div class="report-actions">
-						<a class="dl" href={slaReportUrl('csv', { range: reportRange })} download
-							>{t('settings.reportCsv')}</a
-						>
-						<a class="dl" href={slaReportUrl('pdf', { range: reportRange })} download
-							>{t('settings.reportPdf')}</a
-						>
+						<a class="dl" href={slaReportUrl('csv', { range: reportRange })} download>
+							{t('settings.reportCsv')}
+						</a>
+						<a class="dl" href={slaReportUrl('pdf', { range: reportRange })} download>
+							{t('settings.reportPdf')}
+						</a>
 					</div>
 				</div>
 			</GlassCard>
@@ -729,12 +735,12 @@
 >
 	<p class="tokintro">{t('settings.importConfigSub')}</p>
 	{#snippet footer()}
-		<PillButton variant="ghost" disabled={importing} onclick={cancelImport}
-			>{t('common.cancel')}</PillButton
-		>
-		<PillButton loading={importing} onclick={runConfigImport}
-			>{t('settings.importConfig')}</PillButton
-		>
+		<PillButton variant="ghost" disabled={importing} onclick={cancelImport}>
+			{t('common.cancel')}
+		</PillButton>
+		<PillButton loading={importing} onclick={runConfigImport}>
+			{t('settings.importConfig')}
+		</PillButton>
 	{/snippet}
 </Modal>
 

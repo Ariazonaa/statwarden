@@ -223,9 +223,9 @@
 					/>
 				{/if}
 				<PillButton type="submit" {loading} class="submit">{t('login.verify')}</PillButton>
-				<PillButton variant="ghost" type="button" onclick={backToCredentials}
-					>{t('common.back')}</PillButton
-				>
+				<PillButton variant="ghost" type="button" onclick={backToCredentials}>
+					{t('common.back')}
+				</PillButton>
 			</form>
 			<p class="forgot">
 				<button type="button" class="linklike" onclick={toggleFactorMode}>

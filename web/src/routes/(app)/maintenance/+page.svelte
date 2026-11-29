@@ -288,8 +288,9 @@
 {:else if items.length === 0}
 	<GlassPanel radius="lg" class="mt-wrap">
 		<EmptyState title={t('maintenance.emptyTitle')} description={t('maintenance.emptyDescription')}>
-			{#snippet action()}<PillButton onclick={openCreate}>{t('maintenance.newWindow')}</PillButton
-				>{/snippet}
+			{#snippet action()}<PillButton onclick={openCreate}>
+					{t('maintenance.newWindow')}
+				</PillButton>{/snippet}
 		</EmptyState>
 	</GlassPanel>
 {:else}
@@ -315,9 +316,9 @@
 								: t('maintenance.monitorCountPlural', { n: w.monitorIds.length })}
 						</span>
 						{#if next}
-							<span class="sub"
-								>{t('maintenance.nextOccurrence', { when: formatDateTime(next) })}</span
-							>
+							<span class="sub">
+								{t('maintenance.nextOccurrence', { when: formatDateTime(next) })}
+							</span>
 						{/if}
 					{:else}
 						<span class="sub" title={absoluteTime(w.startsAt)}>
@@ -333,12 +334,12 @@
 				</div>
 				{#if session.canEdit}
 					<div class="rowactions">
-						<PillButton variant="ghost" size="sm" onclick={() => openEdit(w)}
-							>{t('common.edit')}</PillButton
-						>
-						<PillButton variant="ghost" size="sm" onclick={() => (confirmId = w.id)}
-							>{t('common.delete')}</PillButton
-						>
+						<PillButton variant="ghost" size="sm" onclick={() => openEdit(w)}>
+							{t('common.edit')}
+						</PillButton>
+						<PillButton variant="ghost" size="sm" onclick={() => (confirmId = w.id)}>
+							{t('common.delete')}
+						</PillButton>
 					</div>
 				{/if}
 			</GlassPanel>
@@ -416,9 +417,9 @@
 				<GlassPanel radius="sm" class="mt-preview">
 					<span class="summary">{recurrenceSummary}</span>
 					{#if nextRun}
-						<span class="next"
-							>{t('maintenance.nextOccurrence', { when: formatDateTime(nextRun) })}</span
-						>
+						<span class="next">
+							{t('maintenance.nextOccurrence', { when: formatDateTime(nextRun) })}
+						</span>
 					{/if}
 				</GlassPanel>
 			{/if}
@@ -437,9 +438,9 @@
 		</div>
 	</div>
 	{#snippet footer()}
-		<PillButton variant="ghost" onclick={() => (editorOpen = false)}
-			>{t('common.cancel')}</PillButton
-		>
+		<PillButton variant="ghost" onclick={() => (editorOpen = false)}>
+			{t('common.cancel')}
+		</PillButton>
 		<PillButton loading={saving} onclick={save}>{t('common.save')}</PillButton>
 	{/snippet}
 </Modal>
@@ -451,12 +452,12 @@
 >
 	<p style="margin:0">{t('maintenance.deleteBody')}</p>
 	{#snippet footer()}
-		<PillButton variant="ghost" onclick={() => (confirmId = undefined)}
-			>{t('common.cancel')}</PillButton
-		>
-		<PillButton variant="destructive" onclick={() => confirmId && remove(confirmId)}
-			>{t('common.delete')}</PillButton
-		>
+		<PillButton variant="ghost" onclick={() => (confirmId = undefined)}>
+			{t('common.cancel')}
+		</PillButton>
+		<PillButton variant="destructive" onclick={() => confirmId && remove(confirmId)}>
+			{t('common.delete')}
+		</PillButton>
 	{/snippet}
 </Modal>
 

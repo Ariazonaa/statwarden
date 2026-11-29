@@ -81,8 +81,8 @@
 
 		<div class="right">
 			<button class="search ds-focusable" onclick={onpalette} aria-label={t('topbar.search')}>
-				<svg class="lens" viewBox="0 0 16 16" aria-hidden="true"
-					><circle
+				<svg class="lens" viewBox="0 0 16 16" aria-hidden="true">
+					<circle
 						cx="6.75"
 						cy="6.75"
 						r="4.75"
@@ -110,15 +110,15 @@
 					onclick={() => (menuOpen = !menuOpen)}
 				>
 					<Avatar name={session.user?.username ?? 'User'} size="sm" src={session.user?.avatarUrl} />
-					<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"
-						><path
+					<svg class="chev" viewBox="0 0 24 24" aria-hidden="true">
+						<path
 							d="m6 9 6 6 6-6"
 							fill="none"
 							stroke="currentColor"
 							stroke-width="2"
 							stroke-linecap="round"
-						/></svg
-					>
+						/>
+					</svg>
 				</button>
 				{#if menuOpen}
 					<div class="dropdown" role="menu" transition:fly={{ y: -8, duration: safeDuration(180) }}>
@@ -133,8 +133,10 @@
 								class="mi phone-only ds-focusable"
 								role="menuitem"
 								href={entry.href}
-								onclick={() => (menuOpen = false)}>{t(entry.labelKey)}</a
+								onclick={() => (menuOpen = false)}
 							>
+								{t(entry.labelKey)}
+							</a>
 						{/each}
 						<!-- /profile first: a viewer has no settings entry, so this is the
 						     only way they reach their own account. -->
@@ -142,16 +144,20 @@
 							class="mi ds-focusable"
 							role="menuitem"
 							href="/profile"
-							onclick={() => (menuOpen = false)}>{t('topbar.profile')}</a
+							onclick={() => (menuOpen = false)}
 						>
+							{t('topbar.profile')}
+						</a>
 						{#each secondary as entry (entry.id)}
 							<a
 								class="mi ds-focusable"
 								role="menuitem"
 								href={entry.href}
 								aria-current={isActive(entry.href) ? 'page' : undefined}
-								onclick={() => (menuOpen = false)}>{t(entry.labelKey)}</a
+								onclick={() => (menuOpen = false)}
 							>
+								{t(entry.labelKey)}
+							</a>
 						{/each}
 						<button
 							class="mi danger ds-focusable"
@@ -159,8 +165,10 @@
 							onclick={() => {
 								menuOpen = false;
 								session.logout();
-							}}>{t('topbar.signOut')}</button
+							}}
 						>
+							{t('topbar.signOut')}
+						</button>
 					</div>
 				{/if}
 			</div>

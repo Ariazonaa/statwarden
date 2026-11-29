@@ -106,8 +106,10 @@
 				aria-disabled={busy || undefined}
 				onclick={() => {
 					if (!busy) input?.click();
-				}}>{chooseLabel}</PillButton
+				}}
 			>
+				{chooseLabel}
+			</PillButton>
 			{#if src}
 				<PillButton
 					size="sm"
@@ -116,8 +118,10 @@
 					aria-disabled={busy || undefined}
 					onclick={() => {
 						if (!busy) onremove?.();
-					}}>{removeLabel}</PillButton
+					}}
 				>
+					{removeLabel}
+				</PillButton>
 			{/if}
 		</div>
 		<input

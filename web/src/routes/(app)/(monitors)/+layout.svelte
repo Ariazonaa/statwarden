@@ -27,15 +27,15 @@
 		{#if session.canEdit}
 			<div class="add">
 				<PillButton onclick={() => goto('/monitors/new')}>
-					<svg viewBox="0 0 24 24" aria-hidden="true" class="plus"
-						><path
+					<svg viewBox="0 0 24 24" aria-hidden="true" class="plus">
+						<path
 							d="M12 5v14M5 12h14"
 							fill="none"
 							stroke="currentColor"
 							stroke-width="2.4"
 							stroke-linecap="round"
-						/></svg
-					>
+						/>
+					</svg>
 					{t('monitorList.add')}
 				</PillButton>
 			</div>

@@ -112,12 +112,12 @@
 				<strong class="name" title={tag.name}>{tag.name}</strong>
 				{#if session.canEdit}
 					<div class="acts">
-						<PillButton variant="ghost" size="sm" onclick={() => openEdit(tag)}
-							>{t('common.edit')}</PillButton
-						>
-						<PillButton variant="ghost" size="sm" onclick={() => (confirmId = tag.id)}
-							>{t('common.delete')}</PillButton
-						>
+						<PillButton variant="ghost" size="sm" onclick={() => openEdit(tag)}>
+							{t('common.edit')}
+						</PillButton>
+						<PillButton variant="ghost" size="sm" onclick={() => (confirmId = tag.id)}>
+							{t('common.delete')}
+						</PillButton>
 					</div>
 				{/if}
 			</GlassPanel>
@@ -157,9 +157,9 @@
 		</div>
 	</div>
 	{#snippet footer()}
-		<PillButton variant="ghost" onclick={() => (editorOpen = false)}
-			>{t('common.cancel')}</PillButton
-		>
+		<PillButton variant="ghost" onclick={() => (editorOpen = false)}>
+			{t('common.cancel')}
+		</PillButton>
 		<PillButton loading={saving} onclick={save}>{t('common.save')}</PillButton>
 	{/snippet}
 </Modal>
@@ -171,12 +171,12 @@
 >
 	<p style="margin:0">{t('tags.deleteBody')}</p>
 	{#snippet footer()}
-		<PillButton variant="ghost" onclick={() => (confirmId = undefined)}
-			>{t('common.cancel')}</PillButton
-		>
-		<PillButton variant="destructive" onclick={() => confirmId && remove(confirmId)}
-			>{t('common.delete')}</PillButton
-		>
+		<PillButton variant="ghost" onclick={() => (confirmId = undefined)}>
+			{t('common.cancel')}
+		</PillButton>
+		<PillButton variant="destructive" onclick={() => confirmId && remove(confirmId)}>
+			{t('common.delete')}
+		</PillButton>
 	{/snippet}
 </Modal>
 

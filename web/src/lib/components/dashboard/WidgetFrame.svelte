@@ -114,27 +114,35 @@
 					class="wbtn"
 					disabled={first}
 					aria-label={t('widget.moveUp', { name: title })}
-					onclick={() => onmove(-1)}>↑</button
+					onclick={() => onmove(-1)}
 				>
+					↑
+				</button>
 				<button
 					type="button"
 					class="wbtn"
 					disabled={last}
 					aria-label={t('widget.moveDown', { name: title })}
-					onclick={() => onmove(1)}>↓</button
+					onclick={() => onmove(1)}
 				>
+					↓
+				</button>
 				<button
 					type="button"
 					class="wbtn wide"
 					aria-label={t('widget.cycleWidth', { name: title })}
-					onclick={oncycleWidth}>{widthLabel}</button
+					onclick={oncycleWidth}
 				>
+					{widthLabel}
+				</button>
 				<button
 					type="button"
 					class="wbtn danger"
 					aria-label={t('widget.remove', { name: title })}
-					onclick={onremove}>✕</button
+					onclick={onremove}
 				>
+					✕
+				</button>
 			{/if}
 		</div>
 	</header>

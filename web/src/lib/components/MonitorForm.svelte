@@ -459,9 +459,9 @@
 	</GlassCard>
 
 	<div class="footer">
-		<PillButton variant="ghost" type="button" onclick={() => history.back()}
-			>{t('common.cancel')}</PillButton
-		>
+		<PillButton variant="ghost" type="button" onclick={() => history.back()}>
+			{t('common.cancel')}
+		</PillButton>
 		<PillButton type="submit" loading={saving}>
 			{existing ? t('common.saveChanges') : t('monitorForm.createMonitor')}
 		</PillButton>

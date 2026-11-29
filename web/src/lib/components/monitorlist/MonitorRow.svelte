@@ -60,8 +60,8 @@
 	{/if}
 	{#if draggable}
 		<span class="grip" aria-hidden="true" title={t('monitorCard.dragToReorder')}>
-			<svg viewBox="0 0 16 16"
-				><circle cx="5" cy="4" r="1.2" /><circle cx="11" cy="4" r="1.2" /><circle
+			<svg viewBox="0 0 16 16">
+				<circle cx="5" cy="4" r="1.2" /><circle cx="11" cy="4" r="1.2" /><circle
 					cx="5"
 					cy="8"
 					r="1.2"
@@ -69,8 +69,8 @@
 					cx="11"
 					cy="12"
 					r="1.2"
-				/></svg
-			>
+				/>
+			</svg>
 		</span>
 	{/if}
 
@@ -85,15 +85,15 @@
 				aria-pressed={prefs.isFavorite(monitor.id)}
 				onclick={toggleFav}
 			>
-				<svg viewBox="0 0 24 24" aria-hidden="true"
-					><path
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path
 						d="m12 3 2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9 6.7 19.9l1-5.8L3.5 9.9l5.9-.9L12 3Z"
 						fill={prefs.isFavorite(monitor.id) ? 'currentColor' : 'none'}
 						stroke="currentColor"
 						stroke-width="1.6"
 						stroke-linejoin="round"
-					/></svg
-				>
+					/>
+				</svg>
 			</button>
 		</div>
 		{#if monitorTags.length > 0 && !compact}

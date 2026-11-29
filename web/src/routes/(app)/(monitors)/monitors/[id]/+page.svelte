@@ -377,8 +377,10 @@
 		{/if}
 		<p class="target">
 			{#if monitor.url}{#if linkHref}<a class="url" href={linkHref}>{monitor.url}</a>{:else}<span
-						class="url">{monitor.url}</span
-					>{/if}{/if}
+						class="url"
+					>
+						{monitor.url}
+					</span>{/if}{/if}
 			<span class="kind">{typeLabel}</span>
 		</p>
 		{#if session.canEdit}
@@ -484,13 +486,13 @@
 			{#if cert}
 				<div class="kpi">
 					<dt>
-						{t('monitorDetail.certExpiry')}<span
-							>{formatDateTime(cert.validTo, {
+						{t('monitorDetail.certExpiry')}<span>
+							{formatDateTime(cert.validTo, {
 								year: 'numeric',
 								month: '2-digit',
 								day: '2-digit'
-							})}</span
-						>
+							})}
+						</span>
 					</dt>
 					<dd
 						class:warn={cert.daysRemaining <= 21}
@@ -564,12 +566,12 @@
 											(ev.from
 												? '—'
 												: t('monitorDetail.created', { status: t(`status.${ev.to}`) }))}
-										{#if ev.durationSec && ev.from}<span class="lasted"
-												>{t('monitorDetail.lastedPrev', {
+										{#if ev.durationSec && ev.from}<span class="lasted">
+												{t('monitorDetail.lastedPrev', {
 													status: t(`status.${ev.from}`),
 													duration: humanDuration(ev.durationSec)
-												})}</span
-											>{/if}
+												})}
+											</span>{/if}
 									</td>
 								</tr>
 							{/each}
@@ -680,35 +682,36 @@
 <Modal bind:open={confirmDelete} title={t('monitorDetail.deleteTitle')}>
 	<p style="margin:0">{t('monitorDetail.deleteBody')}</p>
 	{#snippet footer()}
-		<PillButton variant="ghost" onclick={() => (confirmDelete = false)}
-			>{t('common.cancel')}</PillButton
-		>
-		<PillButton variant="destructive" disabled={busy} onclick={del}>{t('common.delete')}</PillButton
-		>
+		<PillButton variant="ghost" onclick={() => (confirmDelete = false)}>
+			{t('common.cancel')}
+		</PillButton>
+		<PillButton variant="destructive" disabled={busy} onclick={del}>
+			{t('common.delete')}
+		</PillButton>
 	{/snippet}
 </Modal>
 
 <Modal bind:open={confirmRegenerate} title={t('monitorDetail.pushRegenerateTitle')}>
 	<p style="margin:0">{t('monitorDetail.pushRegenerateBody')}</p>
 	{#snippet footer()}
-		<PillButton variant="ghost" onclick={() => (confirmRegenerate = false)}
-			>{t('common.cancel')}</PillButton
-		>
-		<PillButton variant="primary" disabled={pushBusy} onclick={regeneratePush}
-			>{t('monitorDetail.pushRegenerate')}</PillButton
-		>
+		<PillButton variant="ghost" onclick={() => (confirmRegenerate = false)}>
+			{t('common.cancel')}
+		</PillButton>
+		<PillButton variant="primary" disabled={pushBusy} onclick={regeneratePush}>
+			{t('monitorDetail.pushRegenerate')}
+		</PillButton>
 	{/snippet}
 </Modal>
 
 <Modal bind:open={confirmRevoke} title={t('monitorDetail.badgeRevokeTitle')}>
 	<p style="margin:0">{t('monitorDetail.badgeRevokeBody')}</p>
 	{#snippet footer()}
-		<PillButton variant="ghost" onclick={() => (confirmRevoke = false)}
-			>{t('common.cancel')}</PillButton
-		>
-		<PillButton variant="destructive" disabled={badgeBusy} onclick={revokeBadge}
-			>{t('monitorDetail.badgeRevoke')}</PillButton
-		>
+		<PillButton variant="ghost" onclick={() => (confirmRevoke = false)}>
+			{t('common.cancel')}
+		</PillButton>
+		<PillButton variant="destructive" disabled={badgeBusy} onclick={revokeBadge}>
+			{t('monitorDetail.badgeRevoke')}
+		</PillButton>
 	{/snippet}
 </Modal>
 

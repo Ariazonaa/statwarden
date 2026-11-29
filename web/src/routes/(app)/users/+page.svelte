@@ -153,13 +153,13 @@
 					</span>
 				</div>
 				<div class="rowactions">
-					<PillButton variant="ghost" size="sm" onclick={() => openEdit(u)}
-						>{t('common.edit')}</PillButton
-					>
+					<PillButton variant="ghost" size="sm" onclick={() => openEdit(u)}>
+						{t('common.edit')}
+					</PillButton>
 					{#if u.id !== session.user?.id}
-						<PillButton variant="ghost" size="sm" onclick={() => (confirmId = u.id)}
-							>{t('common.remove')}</PillButton
-						>
+						<PillButton variant="ghost" size="sm" onclick={() => (confirmId = u.id)}>
+							{t('common.remove')}
+						</PillButton>
 					{/if}
 				</div>
 			</GlassPanel>
@@ -194,9 +194,9 @@
 		<PillToggle label={t('users.accountDisabled')} bind:checked={fDisabled} />
 	</div>
 	{#snippet footer()}
-		<PillButton variant="ghost" onclick={() => (editorOpen = false)}
-			>{t('common.cancel')}</PillButton
-		>
+		<PillButton variant="ghost" onclick={() => (editorOpen = false)}>
+			{t('common.cancel')}
+		</PillButton>
 		<PillButton loading={saving} onclick={save}>{t('common.save')}</PillButton>
 	{/snippet}
 </Modal>
@@ -208,12 +208,12 @@
 >
 	<p style="margin:0">{t('users.deleteBody')}</p>
 	{#snippet footer()}
-		<PillButton variant="ghost" onclick={() => (confirmId = undefined)}
-			>{t('common.cancel')}</PillButton
-		>
-		<PillButton variant="destructive" onclick={() => confirmId && remove(confirmId)}
-			>{t('common.remove')}</PillButton
-		>
+		<PillButton variant="ghost" onclick={() => (confirmId = undefined)}>
+			{t('common.cancel')}
+		</PillButton>
+		<PillButton variant="destructive" onclick={() => confirmId && remove(confirmId)}>
+			{t('common.remove')}
+		</PillButton>
 	{/snippet}
 </Modal>
 

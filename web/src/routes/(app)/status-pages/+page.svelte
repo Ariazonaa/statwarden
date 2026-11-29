@@ -690,8 +690,9 @@
 {:else if pages.length === 0}
 	<GlassPanel radius="lg" class="sp-wrap">
 		<EmptyState title={t('statusPages.emptyTitle')} description={t('statusPages.emptyDescription')}>
-			{#snippet action()}<PillButton onclick={openCreate}>{t('statusPages.newPage')}</PillButton
-				>{/snippet}
+			{#snippet action()}<PillButton onclick={openCreate}>
+					{t('statusPages.newPage')}
+				</PillButton>{/snippet}
 		</EmptyState>
 	</GlassPanel>
 {:else}
@@ -713,19 +714,19 @@
 					</span>
 				</div>
 				<div class="rowactions">
-					<a class="viewlink" href="/status/{p.slug}" target="_blank" rel="noreferrer"
-						>{t('common.view')}</a
-					>
+					<a class="viewlink" href="/status/{p.slug}" target="_blank" rel="noreferrer">
+						{t('common.view')}
+					</a>
 					{#if session.canEdit}
-						<PillButton variant="ghost" size="sm" onclick={() => openManage(p)}
-							>{t('common.manage')}</PillButton
-						>
-						<PillButton variant="ghost" size="sm" onclick={() => openEdit(p)}
-							>{t('common.edit')}</PillButton
-						>
-						<PillButton variant="ghost" size="sm" onclick={() => (confirmId = p.id)}
-							>{t('common.delete')}</PillButton
-						>
+						<PillButton variant="ghost" size="sm" onclick={() => openManage(p)}>
+							{t('common.manage')}
+						</PillButton>
+						<PillButton variant="ghost" size="sm" onclick={() => openEdit(p)}>
+							{t('common.edit')}
+						</PillButton>
+						<PillButton variant="ghost" size="sm" onclick={() => (confirmId = p.id)}>
+							{t('common.delete')}
+						</PillButton>
 					{/if}
 				</div>
 			</GlassPanel>
@@ -834,9 +835,9 @@
 		</div>
 	</div>
 	{#snippet footer()}
-		<PillButton variant="ghost" onclick={() => (editorOpen = false)}
-			>{t('common.cancel')}</PillButton
-		>
+		<PillButton variant="ghost" onclick={() => (editorOpen = false)}>
+			{t('common.cancel')}
+		</PillButton>
 		<PillButton loading={saving} onclick={save}>{t('common.save')}</PillButton>
 	{/snippet}
 </Modal>
@@ -868,9 +869,9 @@
 					/>
 					<Select label={t('statusPages.status')} options={statusOptions} bind:value={incStatus} />
 				</div>
-				<PillButton size="sm" loading={incSaving} onclick={createIncident}
-					>{t('statusPages.createIncident')}</PillButton
-				>
+				<PillButton size="sm" loading={incSaving} onclick={createIncident}>
+					{t('statusPages.createIncident')}
+				</PillButton>
 			</GlassPanel>
 
 			{#each incidents as inc (inc.id)}
@@ -916,9 +917,9 @@
 						{:else if inc.postmortem}
 							<span class="badge">{t('statusPages.postmortemDraft')}</span>
 						{/if}
-						<PillButton variant="ghost" size="sm" onclick={() => deleteIncident(inc)}
-							>{t('common.delete')}</PillButton
-						>
+						<PillButton variant="ghost" size="sm" onclick={() => deleteIncident(inc)}>
+							{t('common.delete')}
+						</PillButton>
 					</div>
 
 					{#if pmOpenFor === inc.id}
@@ -1019,8 +1020,10 @@
 			onclick={() => {
 				pmOpenFor = undefined;
 				manageOpen = false;
-			}}>{t('common.done')}</PillButton
+			}}
 		>
+			{t('common.done')}
+		</PillButton>
 	{/snippet}
 </Modal>
 
@@ -1031,12 +1034,12 @@
 >
 	<p style="margin:0">{t('statusPages.deleteBody')}</p>
 	{#snippet footer()}
-		<PillButton variant="ghost" onclick={() => (confirmId = undefined)}
-			>{t('common.cancel')}</PillButton
-		>
-		<PillButton variant="destructive" onclick={() => confirmId && remove(confirmId)}
-			>{t('common.delete')}</PillButton
-		>
+		<PillButton variant="ghost" onclick={() => (confirmId = undefined)}>
+			{t('common.cancel')}
+		</PillButton>
+		<PillButton variant="destructive" onclick={() => confirmId && remove(confirmId)}>
+			{t('common.delete')}
+		</PillButton>
 	{/snippet}
 </Modal>
 

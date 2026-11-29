@@ -115,9 +115,9 @@
 			></button>
 		{/each}
 		{#if value}
-			<PillButton size="sm" variant="ghost" {disabled} onclick={() => commit('')}
-				>{clearLabel}</PillButton
-			>
+			<PillButton size="sm" variant="ghost" {disabled} onclick={() => commit('')}>
+				{clearLabel}
+			</PillButton>
 		{/if}
 	</div>
 	{#if errorText}

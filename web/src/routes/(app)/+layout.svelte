@@ -154,8 +154,9 @@
 		<li><Kbd>N</Kbd><span>{t('shortcuts.newMonitor')}</span></li>
 		<li><Kbd>/</Kbd><span>{t('shortcuts.openPalette')}</span></li>
 		<li>
-			<span class="combo"><Kbd>⌘</Kbd><Kbd>K</Kbd></span><span>{t('shortcuts.commandPalette')}</span
-			>
+			<span class="combo"><Kbd>⌘</Kbd><Kbd>K</Kbd></span><span>
+				{t('shortcuts.commandPalette')}
+			</span>
 		</li>
 		<li><Kbd>?</Kbd><span>{t('shortcuts.thisHelp')}</span></li>
 	</ul>
