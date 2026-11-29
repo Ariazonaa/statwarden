@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-11-29
+
 ### Security
 
 - **WebSocket mask keys come from `crypto/rand`.** `gorilla/websocket` is raised
@@ -14,6 +16,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - **Image builds pick up Alpine security fixes again.** The package layer was
   replayed from the CI cache, so `libpq` and `postgresql17-client` stayed at
   versions with known vulnerabilities after fixed packages were published.
+
+### Changed
+
+- Go, npm and Node base-image dependencies are raised to their current minor and
+  patch releases.
 
 ## [0.2.1] - 2026-11-11
 
@@ -141,7 +148,8 @@ repository was opened; this entry summarises what it contains.
   backups, heartbeat retention, configuration export/import and an Uptime Kuma
   importer.
 
-[Unreleased]: https://github.com/Ariazonaa/statwarden/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/Ariazonaa/statwarden/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/Ariazonaa/statwarden/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/Ariazonaa/statwarden/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Ariazonaa/statwarden/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Ariazonaa/statwarden/releases/tag/v0.1.0
