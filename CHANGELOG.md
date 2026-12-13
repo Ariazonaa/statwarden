@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Security
+
+- **Go is raised to 1.26.12 and `golang.org/x/net` to 0.64.0.** They fix
+  GO-2026-7037, GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052 in
+  `net/http` and `mime/multipart`, all reachable from Statwarden.
+
 ## [0.2.2] - 2026-11-29
 
 ### Security

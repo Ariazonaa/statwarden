@@ -38,7 +38,7 @@ RUN VITE_USE_MOCK=false npm run build
 #
 # CGO_ENABLED=0 below, so the alpine flavour of this image is irrelevant; only
 # the Go version is.
-FROM --platform=$BUILDPLATFORM golang:1.26.11-alpine@sha256:ae52b5bc6ed045a9ed26ab03dc19327a802a9cc9aa8b27ed57f5c6b60579b0bb AS build
+FROM --platform=$BUILDPLATFORM golang:1.26.12-alpine@sha256:d8fb4fff81351d1107e8cf6e1e542e556dcb78bb55e70631c65813e4a4e685dd AS build
 WORKDIR /src
 RUN apk add --no-cache git
 COPY go.mod go.sum ./
