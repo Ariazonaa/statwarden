@@ -55,24 +55,9 @@ explain the conventions behind these rules in more detail.
 
 ## Using AI tools
 
-AI-assisted contributions are welcome — Claude Code, Codex, Cursor, Copilot or
-anything else. [CLAUDE.md](./CLAUDE.md) (and [AGENTS.md](./AGENTS.md) for other
-tools) gives an assistant the project rules it would otherwise have to guess.
-What matters:
-
-- **You are the author.** You open the pull request, so you answer for every
-  line in it and should be able to explain any of it in review.
-- **Verify, do not trust.** Run the checks above yourself. Read the diff before
-  you push it; an assistant will happily produce code that compiles and is wrong.
-- **Keep it focused.** Small, on-topic changes. Reject unrelated refactors,
-  renames and reformatting the assistant slips in.
-- **Say so.** Tick the AI box in the pull request template and note briefly how
-  you checked the result. It changes nothing about acceptance; it helps review.
-- **No secrets or personal data** in prompts that leave your machine or in the
-  code they produce.
-
-Pull requests that are clearly unreviewed generated output — failing checks,
-invented APIs, large unrelated changes — will be closed without detailed review.
+AI-assisted contributions are welcome. The rules are in
+[AI_POLICY.md](./AI_POLICY.md). Tick the AI box in the pull request template and
+note how you checked the result.
 
 ## License
 

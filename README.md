@@ -109,7 +109,7 @@ A `Makefile` wraps the common tasks: `build` (frontend + Go binary, or `frontend
 
 `make lint` runs golangci-lint v2 via `go run` at the version pinned in `GOLANGCI_LINT_VERSION` at the top of the `Makefile`, so no local install is needed and CI uses the exact same version — bump that one variable to upgrade.
 
-Contributions are welcome, including AI-assisted ones: see [CONTRIBUTING.md](./CONTRIBUTING.md) and, for AI coding assistants, [CLAUDE.md](./CLAUDE.md) / [AGENTS.md](./AGENTS.md). Security issues: see [SECURITY.md](./SECURITY.md) — please do not open a public issue.
+Contributions are welcome, including AI-assisted ones: see [CONTRIBUTING.md](./CONTRIBUTING.md), the [AI policy](./AI_POLICY.md) and, for AI coding assistants, [CLAUDE.md](./CLAUDE.md) / [AGENTS.md](./AGENTS.md). Security issues: see [SECURITY.md](./SECURITY.md) — please do not open a public issue.
 
 ## API
 
