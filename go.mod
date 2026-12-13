@@ -1,6 +1,6 @@
 module github.com/Ariazonaa/statwarden
 
-go 1.26.11
+go 1.26.12
 
 // Raised for security and patch currency, never for a language feature. 1.26.5 → 1.26.6
 // for GO-2026-5026, -5972, -6088, -6089, -6090, -6091 and -6218; 1.26.6 →
@@ -8,8 +8,9 @@ go 1.26.11
 // through -6809: net/http, net/textproto, crypto/tls, crypto/x509,
 // html/template), several of them fixed only in 1.26.9 or 1.26.10; 1.26.10 →
 // 1.26.11 to stay on the current patch release instead of taking Dependabot's
-// jump to a new minor for the build image alone. govulncheck
-// fails CI on reachable findings. Nothing in this module changed; the
+// jump to a new minor for the build image alone; 1.26.11 → 1.26.12 for
+// GO-2026-7037, -7039, -7049, -7051 and -7052 (net/http, mime/multipart).
+// govulncheck fails CI on reachable findings. Nothing in this module changed; the
 // vulnerability database did. The Dockerfile's build image is pinned to the
 // same patch release and has to move with this line.
 //
@@ -34,7 +35,7 @@ require (
 	github.com/redis/go-redis/v9 v9.24.0
 	github.com/tidwall/gjson v1.20.7
 	go.mongodb.org/mongo-driver v1.17.10
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 	golang.org/x/image v0.48.0
 	golang.org/x/sync v0.25.0
 	google.golang.org/grpc v1.85.0
@@ -73,7 +74,7 @@ require (
 	github.com/xdg-go/stringprep v1.0.4 // indirect
 	github.com/youmark/pkcs8 v0.0.0-20240726163527-a2c0da244d78 // indirect
 	go.uber.org/atomic v1.12.0 // indirect
-	golang.org/x/net v0.62.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260817212433-ac3dfec99bb1 // indirect
