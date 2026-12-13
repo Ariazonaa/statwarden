@@ -5,11 +5,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-13
+
 ### Security
 
 - **Go is raised to 1.26.12 and `golang.org/x/net` to 0.64.0.** They fix
   GO-2026-7037, GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052 in
   `net/http` and `mime/multipart`, all reachable from Statwarden.
+
+### Changed
+
+- The Docker image is based on Alpine 3.25 instead of 3.24.
+- Go and npm dependencies and the Node base image are raised to current
+  releases.
 
 ## [0.2.2] - 2026-11-29
 
@@ -154,7 +162,8 @@ repository was opened; this entry summarises what it contains.
   backups, heartbeat retention, configuration export/import and an Uptime Kuma
   importer.
 
-[Unreleased]: https://github.com/Ariazonaa/statwarden/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/Ariazonaa/statwarden/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/Ariazonaa/statwarden/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/Ariazonaa/statwarden/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/Ariazonaa/statwarden/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Ariazonaa/statwarden/compare/v0.1.0...v0.2.0
