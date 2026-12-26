@@ -121,6 +121,16 @@ func (s *server) reauthSucceeded(userID int64) {
 	s.lockout.reset(reauthKey(userID))
 }
 
+// passwordProven clears the budget after a check that asked for the password
+// alone. On an account with 2FA that is only half the proof, and the budget is
+// also what bounds guessing the other half: clearing it here let someone who
+// had the password reset the count between guesses at the code.
+func (s *server) passwordProven(creds Credentials) {
+	if !creds.TOTPEnabled {
+		s.reauthSucceeded(creds.ID)
+	}
+}
+
 // consumeSecondFactor accepts a current authenticator code or an unused backup
 // code, burning the backup code when it is the one that matched.
 func (s *server) consumeSecondFactor(r *http.Request, creds Credentials, code string) bool {

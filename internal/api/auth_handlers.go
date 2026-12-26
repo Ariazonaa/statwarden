@@ -329,7 +329,7 @@ func (s *server) handleChangePassword(w http.ResponseWriter, r *http.Request) {
 		writeProblemDetail(w, http.StatusForbidden, "current password is incorrect")
 		return
 	}
-	s.reauthSucceeded(p.userID)
+	s.passwordProven(creds)
 	if err := validatePassword(req.NewPassword); err != nil {
 		writeProblemDetail(w, http.StatusBadRequest, err.Error())
 		return
@@ -412,7 +412,7 @@ func (s *server) handleChangeEmail(w http.ResponseWriter, r *http.Request) {
 		writeProblemDetail(w, http.StatusForbidden, "current password is incorrect")
 		return
 	}
-	s.reauthSucceeded(p.userID)
+	s.passwordProven(creds)
 	if err := validateEmail(req.Email); err != nil {
 		writeProblemDetail(w, http.StatusBadRequest, err.Error())
 		return
