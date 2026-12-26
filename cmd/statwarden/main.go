@@ -563,7 +563,7 @@ func run() error {
 		// scheduler learns that a push monitor used as a PARENT changed status.
 		pushOpts := push.Options{
 			Store: pushStore, OnEvent: onStateChange, Suppress: eng,
-			OnStatus: eng.SetPassiveStatus, Logger: logger,
+			OnStatus: eng.SetPassiveStatus, Held: push.NewHeldDowns(), Logger: logger,
 		}
 		pushRec = push.NewRecorder(pushOpts)
 		wd := push.NewWatchdog(pushOpts)
