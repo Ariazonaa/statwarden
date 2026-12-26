@@ -195,17 +195,17 @@ func (s *server) validateBulkArgs(ctx context.Context, req bulkMonitorRequest) e
 		// The bounds mirror the monitors table's CHECK constraints and the create
 		// path's own interval guard, so an out-of-range value is a whole-request
 		// 400 here rather than a per-id constraint violation once the writes start.
-		if req.IntervalSeconds < 1 {
-			return validationError("interval_seconds must be >= 1")
+		if req.IntervalSeconds < 1 || req.IntervalSeconds > maxMonitorSeconds {
+			return validationError(fmt.Sprintf("interval_seconds must be between 1 and %d", maxMonitorSeconds))
 		}
-		if req.TimeoutSeconds != nil && *req.TimeoutSeconds < 1 {
-			return validationError("timeout_seconds must be >= 1")
+		if req.TimeoutSeconds != nil && (*req.TimeoutSeconds < 1 || *req.TimeoutSeconds > maxMonitorSeconds) {
+			return validationError(fmt.Sprintf("timeout_seconds must be between 1 and %d", maxMonitorSeconds))
 		}
-		if req.MaxRetries != nil && *req.MaxRetries < 0 {
-			return validationError("max_retries must be >= 0")
+		if req.MaxRetries != nil && (*req.MaxRetries < 0 || *req.MaxRetries > maxMonitorRetries) {
+			return validationError(fmt.Sprintf("max_retries must be between 0 and %d", maxMonitorRetries))
 		}
-		if req.RetryIntervalSeconds != nil && *req.RetryIntervalSeconds < 1 {
-			return validationError("retry_interval_seconds must be >= 1")
+		if req.RetryIntervalSeconds != nil && (*req.RetryIntervalSeconds < 1 || *req.RetryIntervalSeconds > maxMonitorSeconds) {
+			return validationError(fmt.Sprintf("retry_interval_seconds must be between 1 and %d", maxMonitorSeconds))
 		}
 		return nil
 	default:
