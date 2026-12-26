@@ -401,3 +401,28 @@ func TestAvatarUnconfiguredReports503(t *testing.T) {
 		t.Errorf("delete without an avatar store = %d, want 503", rec.Code)
 	}
 }
+
+// Deleting an account takes its picture along. The serve route is anonymous, so
+// a file left behind stayed reachable under its old URL with no row, and no
+// button, left to remove it.
+func TestDeletingAUserRemovesTheirAvatar(t *testing.T) {
+	h := newAvatarHarness(t)
+	admin := h.setupAdmin()
+	user := h.createUser(admin, "leaver@example.com", "user")
+	rec := h.upload(user, pngBytes(t, 64, 64))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("upload = %d, body %s", rec.Code, rec.Body.String())
+	}
+	avatarPath := avatarPathOf(t, rec)
+
+	rec = h.requestWith(http.MethodDelete, "/api/v1/users/"+itoaTest(user.userID), nil, admin)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("delete user = %d, body %s", rec.Code, rec.Body.String())
+	}
+	if names := h.files(); len(names) != 0 {
+		t.Errorf("avatars dir after the delete = %v, want none", names)
+	}
+	if got := h.request(http.MethodGet, avatarPath, nil); got.Code != http.StatusNotFound {
+		t.Errorf("deleted user's avatar = %d, want 404", got.Code)
+	}
+}
