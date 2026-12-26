@@ -63,7 +63,9 @@ func (s *server) handleWS(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	s.hub.ServeWS(w, r, clientIP(r), revalidate, s.statusPageVisibleTo(r))
+	// The peer only feeds the hub's cap on anonymous sockets per client, so it is
+	// the address the other brakes count: an IPv6 client is its /64.
+	s.hub.ServeWS(w, r, rateLimitAddr(clientIP(r)), revalidate, s.statusPageVisibleTo(r))
 }
 
 // statusPageVisibleTo returns the check the hub runs on every anonymous

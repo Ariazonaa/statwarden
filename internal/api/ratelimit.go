@@ -11,10 +11,11 @@ import (
 )
 
 // publicRateLimit is a chi middleware applying the public fixed-window limiter,
-// keyed by client IP, to unauthenticated endpoints (status pages).
+// keyed by client address as rateLimitAddr groups it, to unauthenticated
+// endpoints (status pages).
 func (s *server) publicRateLimit(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !s.publicLimiter.allow("public:" + clientIP(r)) {
+		if !s.publicLimiter.allow("public:" + rateLimitAddr(clientIP(r))) {
 			writeProblemDetail(w, http.StatusTooManyRequests, "rate limit exceeded")
 			return
 		}
