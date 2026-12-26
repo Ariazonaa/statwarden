@@ -81,6 +81,13 @@ func (ch *Checker) Check(ctx context.Context, cfg json.RawMessage) (domain.Check
 	}, nil
 }
 
+// disconnectTimeout bounds the teardown after the probe. It runs on a fresh
+// context so a probe whose own context has ended still tears down, but the
+// driver ends its server session first, and without a bound a server that
+// stopped answering after the ping held the check forever. A variable so tests
+// need not wait it out.
+var disconnectTimeout = 5 * time.Second
+
 // liveMongo performs the real connection and ping.
 func liveMongo(ctx context.Context, c Config) error {
 	connCtx, cancel := context.WithTimeout(ctx, c.connectTimeout())
@@ -90,8 +97,12 @@ func liveMongo(ctx context.Context, c Config) error {
 	if err != nil {
 		return err
 	}
-	// Disconnect on a fresh context so a cancelled probe still tears down.
-	defer func() { _ = client.Disconnect(context.Background()) }()
+	// Disconnect on a fresh, bounded context so a cancelled probe still tears down.
+	defer func() {
+		dctx, cancel := context.WithTimeout(context.Background(), disconnectTimeout)
+		defer cancel()
+		_ = client.Disconnect(dctx)
+	}()
 
 	return client.Ping(connCtx, readpref.Primary())
 }
