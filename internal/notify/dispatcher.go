@@ -1745,6 +1745,11 @@ func (d *Dispatcher) Reset(monitorID int64) {
 	delete(d.forgotten, monitorID)
 	d.clearDownLocked(monitorID)
 	delete(d.mutes, monitorID)
+	// A DOWN still waiting in the outbox for a channel that missed it is about
+	// the outage just closed. Replayed, it would open that outage again.
+	if now := d.clock.Now(); now.After(d.lastNotDown[monitorID]) {
+		d.lastNotDown[monitorID] = now
+	}
 }
 
 // Forget drops every piece of per-monitor state the dispatcher holds, for a
