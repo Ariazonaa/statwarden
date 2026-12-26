@@ -69,7 +69,16 @@ type Notifier struct {
 
 // New builds a Web Push Notifier that delivers through webpush-go.
 func New() *Notifier {
-	return &Notifier{send: webpush.SendNotificationWithContext}
+	return &Notifier{send: deliver}
+}
+
+// deliver hands the message to webpush-go. The library puts "mailto:" in front
+// of every subject that is not an https URL, while the configured one already
+// carries it; "mailto:mailto:…" is not a valid contact for the push service.
+func deliver(ctx context.Context, payload []byte, sub *webpush.Subscription, opts *webpush.Options) (*http.Response, error) {
+	o := *opts
+	o.Subscriber = strings.TrimPrefix(o.Subscriber, "mailto:")
+	return webpush.SendNotificationWithContext(ctx, payload, sub, &o)
 }
 
 // Type implements registry.Notifier.
