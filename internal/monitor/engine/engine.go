@@ -1201,7 +1201,14 @@ func (e *Engine) noteFlap(j *job, now time.Time) (started bool, changes int) {
 //
 // recovering says this check is itself the DOWN→UP transition. Its own event
 // is the recovery the outage is owed, so settling must not send another.
+//
+// A PENDING monitor has not settled in anything yet. Ending the flap there found
+// it "not up" and dropped the owed recovery, and the PENDING→UP that followed is
+// not a transition the dispatcher alerts on. The next check decides instead.
 func (e *Engine) settleFlapping(j *job, m domain.Monitor, status domain.MonitorStatus, recovering bool, message string, now time.Time) {
+	if status == domain.StatusPending {
+		return
+	}
 	e.mu.Lock()
 	if !j.flapping || len(j.flapEdges) == 0 || now.Sub(j.flapEdges[len(j.flapEdges)-1]) < e.flapWindow {
 		e.mu.Unlock()

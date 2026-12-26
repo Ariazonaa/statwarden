@@ -153,3 +153,43 @@ func TestReactivatingByEditStartsWithFreshRetries(t *testing.T) {
 		t.Fatalf("status after the first failure = %s, want pending (2 retries configured)", st)
 	}
 }
+
+// A monitor can be PENDING at the moment its flapping window runs out. Settling
+// right then found it "not up", so the recovery it owed was dropped, and the
+// PENDING→UP that followed is not one the dispatcher alerts on: the channels
+// told DOWN never heard "back online".
+func TestFlappingThatEndsWhilePendingStillResolvesTheOutage(t *testing.T) {
+	reg := registry.New()
+	// D, U, D (announced), U (trips: held), then quiet, and one blip exactly
+	// when the window has passed.
+	chk := &scriptChecker{typ: "fake", queue: []domain.CheckResult{
+		down(), down(), up(), down(), down(), up(),
+		up(), up(), up(), up(), up(), up(), up(), up(), up(),
+		down(),
+	}, fallback: up()}
+	reg.Register(chk)
+	rec := &eventRecorder{}
+	e, store, clk := newEngine(t, engine.Options{
+		Registry: reg, OnEvent: rec.record, FlapThreshold: 4, FlapWindow: 10 * time.Minute,
+	})
+	m := testMonitor(1, "fake")
+	m.MaxRetries = 1
+	if err := e.Upsert(m); err != nil {
+		t.Fatal(err)
+	}
+	firstCheck(t, clk, store)
+	n := runChecks(t, clk, store, 1, 5, time.Minute)
+	if got, want := kinds(rec.all()), "P D U P D F+ U~"; got != want {
+		t.Fatalf("events while flapping = %q, want %q", got, want)
+	}
+	runChecks(t, clk, store, n, 11, time.Minute)
+	resolved := false
+	for _, ev := range rec.all()[7:] {
+		if ev.From == domain.StatusDown && ev.To == domain.StatusUp && !ev.Suppressed {
+			resolved = true
+		}
+	}
+	if !resolved {
+		t.Fatalf("events = %q: the announced outage was never resolved", kinds(rec.all()))
+	}
+}
