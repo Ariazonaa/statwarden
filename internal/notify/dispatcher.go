@@ -279,6 +279,14 @@ type Dispatcher struct {
 	// left to stop them. A DOWN older than this instant announces an outage
 	// that is already over and is discarded instead.
 	lastNotDown map[int64]time.Time
+	// startedAt is when this dispatcher was built. An event older than it was
+	// accepted by a previous process and can only be an outbox replay.
+	startedAt time.Time
+	// restoredAt and openAtRestore are what Restore found: the monitors that
+	// were DOWN at that instant. They stand in for lastNotDown, which does not
+	// survive a restart; restoredAt stays zero when Restore could not tell.
+	restoredAt    time.Time
+	openAtRestore map[int64]struct{}
 	// held is the set of outbox rows this process has queued and not yet
 	// finished with. See queueHeld.
 	held map[int64]struct{}
@@ -335,6 +343,7 @@ func New(opts Options) *Dispatcher {
 		down:         make(map[int64]*downState),
 		forgotten:    make(map[int64]struct{}),
 		lastNotDown:  map[int64]time.Time{},
+		startedAt:    opts.Clock.Now(),
 		held:         map[int64]struct{}{},
 		mutes:        make(map[int64]time.Time),
 		digestBuf:    make(map[int64]*digestBuffer),
@@ -484,10 +493,18 @@ func (d *Dispatcher) runTask(task func(context.Context)) {
 // not news. Levels still ahead keep a timer for the delay that remains, and the
 // resend reminder restarts from now.
 func (d *Dispatcher) Restore(ctx context.Context) error {
+	asOf := d.clock.Now()
 	outages, err := d.store.OpenOutages(ctx)
 	if err != nil {
 		return fmt.Errorf("notify: load open outages: %w", err)
 	}
+	open := make(map[int64]struct{}, len(outages))
+	for _, o := range outages {
+		open[o.MonitorID] = struct{}{}
+	}
+	d.mu.Lock()
+	d.restoredAt, d.openAtRestore = asOf, open
+	d.mu.Unlock()
 	now := d.clock.Now()
 	restored := 0
 	for _, o := range outages {
@@ -1254,14 +1271,20 @@ func (d *Dispatcher) noteNotDown(monitorID int64, at time.Time) {
 	}
 }
 
-// supersededDown reports whether a DOWN describes an outage that a later
-// transition, already processed, has ended.
+// supersededDown reports whether a DOWN describes an outage that has ended: a
+// later transition was already processed, or the DOWN is left over from a
+// previous process and the monitor was no longer down when this one started.
 func (d *Dispatcher) supersededDown(sc domain.StateChange) bool {
 	if sc.At.IsZero() {
 		return false
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if sc.At.Before(d.restoredAt) {
+		if _, open := d.openAtRestore[sc.MonitorID]; !open {
+			return true
+		}
+	}
 	return sc.At.Before(d.lastNotDown[sc.MonitorID])
 }
 
@@ -1411,7 +1434,22 @@ func (d *Dispatcher) processRecovery(ctx context.Context, sc domain.StateChange)
 		since = st.since
 	}
 	d.mu.Unlock()
-	if !tracked {
+	if !tracked && !sc.At.IsZero() && sc.At.Before(d.startedAt) {
+		// A recovery the previous process could not deliver. The monitor is up,
+		// so Restore had no outage to adopt; the delivery log still knows which
+		// channels were told DOWN and nothing since.
+		told, err := d.store.ChannelsAwaitingRecovery(ctx, sc.MonitorID)
+		if err != nil {
+			d.log.Error("notify: could not read who is owed a recovery",
+				"monitor_id", sc.MonitorID, "error", err)
+			return outcomeRetry
+		}
+		notified = make(map[int64]bool, len(told))
+		for _, id := range told {
+			notified[id] = true
+		}
+	}
+	if !tracked && len(notified) == 0 {
 		// Nobody was alerted about this outage, so there is nothing to resolve.
 		// Reachable when the outage was suppressed (maintenance, parent down) or
 		// when it began before this process and Restore could not adopt it. It
@@ -1441,7 +1479,9 @@ func (d *Dispatcher) processRecovery(ctx context.Context, sc domain.StateChange)
 	}
 	ev := d.buildMonitorEvent(domain.EventKindUp, sc.MonitorID, settings, sc.Message, sc.At)
 	ev.Status = domain.StatusUp
-	ev.DownSince = &since
+	if !since.IsZero() {
+		ev.DownSince = &since
+	}
 	reached, res := d.deliver(ctx, targets, ev)
 	if res == outcomeDone {
 		// Delivered: only now is the outage finished with.
