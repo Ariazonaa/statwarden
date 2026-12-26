@@ -138,6 +138,9 @@ type CertExpiryEvent struct {
 	ValidTo       time.Time
 	DaysRemaining int
 	Expired       bool
+	// At is when the threshold was crossed; HandleCertExpiry fills it in. It
+	// travels with the event so a retry carries the timestamp of the first try.
+	At time.Time
 }
 
 // downState tracks one ongoing outage: when it started, its resend timer, its
@@ -1048,7 +1051,7 @@ func (d *Dispatcher) replay(item OutboxItem) (func(context.Context) outcome, err
 			return nil, err
 		}
 		return func(ctx context.Context) outcome {
-			return d.processEscalation(ctx, ev.MonitorID, ev.Delay)
+			return d.processEscalation(ctx, ev)
 		}, nil
 	default:
 		return nil, fmt.Errorf("unknown outbox kind %q", item.Kind)
@@ -1061,6 +1064,10 @@ func (d *Dispatcher) replay(item OutboxItem) (func(context.Context) outcome, err
 type escalationEvent struct {
 	MonitorID int64         `json:"monitor_id"`
 	Delay     time.Duration `json:"delay_ns"`
+	// At is when the level's timer fired. It ties the escalation to its outage
+	// and is the timestamp every attempt carries. Zero in a row written before
+	// the field existed.
+	At time.Time `json:"at"`
 }
 
 // submitEscalation records an escalation level durably, then queues it.
@@ -1073,7 +1080,8 @@ type escalationEvent struct {
 // delay has elapsed as done, so not even a restart retried it. Meanwhile the
 // level-0 alert for the same outage was being retried ten times from the outbox.
 func (d *Dispatcher) submitEscalation(monitorID int64, delay time.Duration) {
-	payload, err := json.Marshal(escalationEvent{MonitorID: monitorID, Delay: delay})
+	ev := escalationEvent{MonitorID: monitorID, Delay: delay, At: d.clock.Now()}
+	payload, err := json.Marshal(ev)
 	if err != nil {
 		d.log.Error("notify: cannot encode escalation",
 			"monitor_id", monitorID, "delay", delay, "error", err)
@@ -1081,12 +1089,15 @@ func (d *Dispatcher) submitEscalation(monitorID int64, delay time.Duration) {
 	}
 	d.submit(
 		OutboxRecord{Kind: OutboxEscalation, MonitorID: monitorID, Payload: payload},
-		func(ctx context.Context) outcome { return d.processEscalation(ctx, monitorID, delay) },
+		func(ctx context.Context) outcome { return d.processEscalation(ctx, ev) },
 	)
 }
 
 // HandleCertExpiry is wired to the sslcheck sweeper's OnEvent.
 func (d *Dispatcher) HandleCertExpiry(ev CertExpiryEvent) {
+	if ev.At.IsZero() {
+		ev.At = d.clock.Now()
+	}
 	payload, err := json.Marshal(ev)
 	if err != nil {
 		d.log.Error("notify: cannot encode cert expiry", "monitor_id", ev.MonitorID, "error", err)
@@ -1583,8 +1594,12 @@ func (d *Dispatcher) processResend(ctx context.Context, monitorID int64) {
 // of them was reached. That is what lets the outbox run it again — and what makes
 // the retry terminate, since a channel reached on an earlier attempt drops out of
 // the target set.
-func (d *Dispatcher) processEscalation(ctx context.Context, monitorID int64, delay time.Duration) outcome {
-	now := d.clock.Now()
+func (d *Dispatcher) processEscalation(ctx context.Context, esc escalationEvent) outcome {
+	monitorID, delay := esc.MonitorID, esc.Delay
+	at := esc.At
+	if at.IsZero() {
+		at = d.clock.Now()
+	}
 	d.mu.Lock()
 	st, stillDown := d.down[monitorID]
 	// A `resolving` entry is an outage that is OVER — it survives only so the
@@ -1606,6 +1621,14 @@ func (d *Dispatcher) processEscalation(ctx context.Context, monitorID int64, del
 		return outcomeDone
 	}
 	since := st.since
+	if since.After(at) {
+		// The outage this level belonged to is over and another has begun. That
+		// one has its own timers; acting on this would page before the delay.
+		d.mu.Unlock()
+		d.log.Info("escalation dropped: the outage it belongs to has ended",
+			"monitor_id", monitorID, "delay", delay, "at", at)
+		return outcomeDone
+	}
 	already := maps.Clone(st.notified)
 	d.mu.Unlock()
 
@@ -1624,7 +1647,7 @@ func (d *Dispatcher) processEscalation(ctx context.Context, monitorID int64, del
 	if len(targets) == 0 {
 		return outcomeDone
 	}
-	ev := d.buildMonitorEvent(domain.EventKindDown, monitorID, settings, "", now)
+	ev := d.buildMonitorEvent(domain.EventKindDown, monitorID, settings, "", at)
 	ev.Status = domain.StatusDown
 	ev.Escalation = true
 	ev.DownSince = &since
@@ -1718,7 +1741,11 @@ func (d *Dispatcher) processCertExpiry(ctx context.Context, ce CertExpiryEvent) 
 	if ce.Issuer != "" {
 		msg = "issued by " + ce.Issuer
 	}
-	ev := d.buildMonitorEvent(domain.EventKindCertExpiry, ce.MonitorID, settings, msg, d.clock.Now())
+	at := ce.At
+	if at.IsZero() { // a row written before the field existed
+		at = d.clock.Now()
+	}
+	ev := d.buildMonitorEvent(domain.EventKindCertExpiry, ce.MonitorID, settings, msg, at)
 	if ev.MonitorName == "" {
 		ev.MonitorName = ce.MonitorName
 	}
