@@ -309,12 +309,12 @@ How it is enforced:
 - Before every check, the target fields of the monitor's configuration (`url`, `host`, `broker`,
   `server`, `target`, `resolver`, `proxy_url`, …) are resolved and refused if any address is in a
   blocked range. This covers every monitor type.
-- HTTP, TCP, UDP, WebSocket and TLS-certificate checks, the webhook channel, SMTP and the other
-  HTTP notification channels also check the address at the moment they connect. That catches
+- HTTP, TCP, UDP, WebSocket, TLS-certificate, PostgreSQL, MongoDB, gRPC and Docker checks, the
+  webhook channel, SMTP and the other HTTP notification channels also check the address at the moment they connect. That catches
   redirects to a private address and names whose DNS answer changes between the check and the
   connection.
-- Monitor types whose client library dials on its own (PostgreSQL, MySQL, MongoDB, Redis, MQTT,
-  gRPC, SNMP, RADIUS, NTP, Steam, ping, Docker) rely on the first check only. A name that changes
+- Monitor types whose client library dials on its own (MySQL, Redis, MQTT, SNMP, RADIUS,
+  NTP, Steam, ping) rely on the first check only. A name that changes
   its answer in between can still reach a private address there.
 - The audit and outbound webhooks configured by an admin under Settings are not restricted.
 

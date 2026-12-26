@@ -5,6 +5,60 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Security
+
+- A login, API key, password change or e-mail change checked against the old password no longer survives a password reset that finishes at the same moment.
+- Two-factor codes can no longer be guessed without limit by someone who has a session and the password, neither in turns with password checks nor in parallel.
+- Rate limits for anonymous visitors count an IPv6 /64 network as one client.
+- `BLOCK_PRIVATE_TARGETS` also covers host lists, gRPC resolver prefixes, MongoDB replica-set members, Docker redirects and the default Docker socket.
+- HTTP and WebSocket checks no longer quote the answer of a service that does not speak HTTP.
+- A database password given as `?password=` stays out of the `pg_dump` command line.
+- The avatar file is removed when its account is deleted.
+
+### Fixed
+
+#### Alerting
+
+- Alerts arrive when the endpoint redirects on the same host, for example from http to https.
+- A restart or a pause no longer reopens a finished outage, and an undelivered recovery survives a restart.
+- A retried escalation no longer alerts at the start of a later outage.
+- Pushover priority 2 works.
+- E-mails are not sent again when the server drops the connection after accepting them.
+- Web Push signs the configured contact correctly.
+- Texts are shortened to the limits of Discord, Telegram, Pushover, Opsgenie and Web Push.
+
+#### Monitoring
+
+- One lost ping packet no longer marks a monitor as down regardless of its loss threshold.
+- Editing a monitor while a check is saving its result no longer leaves an outage open forever.
+- A push monitor that fails during a maintenance window alerts once the window ends.
+- A paused push monitor no longer silences its children.
+- The latency baseline starts over when the target changes.
+- Redis and MongoDB checks respect their timeouts.
+- SNMP float values are read correctly instead of as 0.
+- WebSocket checks send a configured `Host` header.
+
+#### Maintenance, reports and import
+
+- A failed database read no longer extends a maintenance window to all monitors.
+- A maintenance window for all monitors can be narrowed to single ones in the UI.
+- Recurring maintenance windows start at the right time on clock-change days.
+- Uptime no longer loses outages when raw checks are deleted early.
+- The JSON import accepts the `active` flag and channel type as Uptime Kuma writes them.
+
+#### Web UI
+
+- Editing a monitor keeps its stored HTTP and WebSocket headers.
+- SMTP, ntfy, Opsgenie and webhook channels can be renamed.
+- Switching the monitor type no longer sends values of the previous type.
+- The monitor list is current after returning to it.
+- Status pages label day and month bars by their UTC date.
+- A failed revoke of a session or API key shows an error.
+
+#### CLI
+
+- The CLI refuses redirects that would turn a delete or create into a read.
+
 ## [0.2.3] - 2026-12-13
 
 ### Security
