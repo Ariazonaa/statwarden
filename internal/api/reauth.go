@@ -23,6 +23,9 @@ type stepUp struct {
 // merely the holder of a session cookie, and writes the failure response
 // itself. A false return means the handler must stop.
 //
+// verifiedHash is the password hash the check was made against, for a write that
+// must not land once the password has been replaced (see ErrPasswordChanged).
+//
 // A session plus CSRF token used to be enough to mint an admin API key, enrol a
 // new authenticator or attach a new single sign-on identity. Each of those
 // converts a borrowed session — an unlocked laptop, an XSS, a stolen cookie —
@@ -41,21 +44,21 @@ type stepUp struct {
 // that gap means bouncing the caller back through the identity provider, which
 // is a different piece of work; skipping it silently would be worse than
 // saying so.
-func (s *server) reauthenticate(w http.ResponseWriter, r *http.Request, su stepUp) bool {
+func (s *server) reauthenticate(w http.ResponseWriter, r *http.Request, su stepUp) (verifiedHash string, ok bool) {
 	p := principalFrom(r)
 	creds, err := s.credentialsByID(r.Context(), p.userID)
 	if storeError(w, err) {
-		return false
+		return "", false
 	}
 
 	if creds.PasswordHash == "" && !creds.TOTPEnabled {
 		s.audit(r.Context(), &p.userID, "user.reauth_skipped_no_local_factor",
 			"user", &p.userID, clientIP(r), nil)
-		return true
+		return creds.PasswordHash, true
 	}
 
 	if s.reauthLocked(w, p.userID) {
-		return false
+		return "", false
 	}
 
 	if creds.PasswordHash != "" {
@@ -64,7 +67,7 @@ func (s *server) reauthenticate(w http.ResponseWriter, r *http.Request, su stepU
 			s.audit(r.Context(), &p.userID, "user.reauth_failed", "user", &p.userID, clientIP(r),
 				map[string]any{"factor": "password"})
 			writeProblemDetail(w, http.StatusForbidden, "password is incorrect")
-			return false
+			return "", false
 		}
 	}
 
@@ -74,11 +77,11 @@ func (s *server) reauthenticate(w http.ResponseWriter, r *http.Request, su stepU
 			s.audit(r.Context(), &p.userID, "user.reauth_failed", "user", &p.userID, clientIP(r),
 				map[string]any{"factor": "totp"})
 			writeProblemDetail(w, http.StatusForbidden, "two-factor code did not verify")
-			return false
+			return "", false
 		}
 	}
 	s.reauthSucceeded(p.userID)
-	return true
+	return creds.PasswordHash, true
 }
 
 // Every check that makes a signed-in caller re-prove a factor — the step-up

@@ -196,7 +196,7 @@ func (s *server) handleOIDCLinkStart(w http.ResponseWriter, r *http.Request) {
 	// Attaching an identity adds a second way to log in — one the owner cannot
 	// see the credentials for and that a password change does not revoke. From
 	// a borrowed session it is the quietest way to keep an account.
-	if !s.reauthenticate(w, r, req) {
+	if _, ok := s.reauthenticate(w, r, req); !ok {
 		return
 	}
 	pr := principalFrom(r)
@@ -473,7 +473,7 @@ func (s *server) finishOIDCSession(w http.ResponseWriter, r *http.Request, p *OI
 	// address from this address's client, so someone who fumbled their password
 	// and then signed in with SSO is not left locked out.
 	s.lockout.reset(loginKey(u.Email, clientIP(r)))
-	if _, err := s.issueSession(w, r, u.ID); err != nil {
+	if _, err := s.issueSession(w, r, u.ID, ""); err != nil {
 		s.redirectLoginError(w, r, oidcErrFailed)
 		return
 	}

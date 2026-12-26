@@ -37,6 +37,10 @@ func storeError(w http.ResponseWriter, err error) bool {
 	case errors.Is(err, ErrConflict):
 		writeProblemDetail(w, http.StatusConflict, "resource already exists")
 		return true
+	case errors.Is(err, ErrPasswordChanged):
+		// What the check would have answered a moment later.
+		writeProblemDetail(w, http.StatusForbidden, "password is incorrect")
+		return true
 	case errors.Is(err, ErrParentCycle):
 		// A 409, not a 500: the request was well-formed and lost a race with
 		// another parent change. Retrying after re-reading is the right move,

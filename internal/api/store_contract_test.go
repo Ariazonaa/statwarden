@@ -76,8 +76,8 @@ func runStoreContract(t *testing.T, newFixture func(t *testing.T) storeFixture) 
 		newSession(t, f, u.ID, "keep-me")
 		newSession(t, f, u.ID, "kill-me")
 
-		if err := f.Store.ChangePassword(ctx, u.ID, "new-hash", "keep-me"); err != nil {
-			t.Fatalf("ChangePassword: %v", err)
+		if err := f.Store.ChangeVerifiedPassword(ctx, u.ID, "hash-"+u.Email, "new-hash", "keep-me"); err != nil {
+			t.Fatalf("ChangeVerifiedPassword: %v", err)
 		}
 		if _, err := f.Store.GetSession(ctx, "keep-me"); err != nil {
 			t.Fatalf("the caller's own session was revoked: %v", err)
@@ -94,6 +94,70 @@ func runStoreContract(t *testing.T, newFixture func(t *testing.T) storeFixture) 
 		}
 	})
 
+	t.Run("a write checked against a replaced password changes nothing", func(t *testing.T) {
+		f := newFixture(t)
+		u := newUser(t, f, "moved-on@example.com")
+		newSession(t, f, u.ID, "current")
+		now := time.Now().UTC()
+		sess := Session{ID: "late", UserID: u.ID, CreatedAt: now, ExpiresAt: now.Add(time.Hour), LastSeenAt: now}
+		key := APIKey{UserID: u.ID, Name: "k", Prefix: "p", KeyHash: "late-key", Scopes: []string{"read"}}
+
+		if err := f.Store.ChangeVerifiedPassword(ctx, u.ID, "stale", "thief-hash", ""); !errors.Is(err, ErrPasswordChanged) {
+			t.Errorf("ChangeVerifiedPassword = %v, want ErrPasswordChanged", err)
+		}
+		if _, err := f.Store.ChangeVerifiedEmail(ctx, u.ID, "stale", "thief@example.com"); !errors.Is(err, ErrPasswordChanged) {
+			t.Errorf("ChangeVerifiedEmail = %v, want ErrPasswordChanged", err)
+		}
+		if err := f.Store.CreateVerifiedSession(ctx, sess, "stale"); !errors.Is(err, ErrPasswordChanged) {
+			t.Errorf("CreateVerifiedSession = %v, want ErrPasswordChanged", err)
+		}
+		if _, err := f.Store.CreateVerifiedAPIKey(ctx, key, "stale"); !errors.Is(err, ErrPasswordChanged) {
+			t.Errorf("CreateVerifiedAPIKey = %v, want ErrPasswordChanged", err)
+		}
+		creds, err := f.Store.GetCredentialsByID(ctx, u.ID)
+		if err != nil {
+			t.Fatalf("GetCredentialsByID: %v", err)
+		}
+		if creds.PasswordHash != "hash-"+u.Email || creds.Email != u.Email {
+			t.Errorf("account = %q / %q, want it untouched", creds.PasswordHash, creds.Email)
+		}
+		sessions, err := f.Store.ListSessionsByUser(ctx, u.ID)
+		if err != nil || len(sessions) != 1 || sessions[0].ID != "current" {
+			t.Errorf("sessions = %+v, %v; want only the existing one", sessions, err)
+		}
+		if keys, err := f.Store.ListAPIKeys(ctx, u.ID); err != nil || len(keys) != 0 {
+			t.Errorf("keys = %+v, %v; want none", keys, err)
+		}
+
+		// With the hash the account does carry, each of them goes through.
+		moved, err := f.Store.ChangeVerifiedEmail(ctx, u.ID, "hash-"+u.Email, "new@example.com")
+		if err != nil {
+			t.Fatalf("ChangeVerifiedEmail: %v", err)
+		}
+		if moved.Email != "new@example.com" || moved.Username != u.Username || moved.Role != u.Role ||
+			moved.DisplayName != u.DisplayName || !moved.IsActive {
+			t.Errorf("after ChangeVerifiedEmail = %+v, want only the address changed", moved)
+		}
+		if err := f.Store.CreateVerifiedSession(ctx, sess, "hash-"+u.Email); err != nil {
+			t.Errorf("CreateVerifiedSession: %v", err)
+		}
+		if got, err := f.Store.GetSession(ctx, "late"); err != nil || got.UserID != u.ID {
+			t.Errorf("GetSession = %+v, %v", got, err)
+		}
+		if k, err := f.Store.CreateVerifiedAPIKey(ctx, key, "hash-"+u.Email); err != nil || k.ID == 0 {
+			t.Errorf("CreateVerifiedAPIKey = %+v, %v", k, err)
+		}
+	})
+
+	t.Run("an address another account holds is a conflict", func(t *testing.T) {
+		f := newFixture(t)
+		u := newUser(t, f, "one@example.com")
+		newUser(t, f, "two@example.com")
+		if _, err := f.Store.ChangeVerifiedEmail(ctx, u.ID, "hash-"+u.Email, "TWO@example.com"); !errors.Is(err, ErrConflict) {
+			t.Fatalf("ChangeVerifiedEmail to a taken address = %v, want ErrConflict", err)
+		}
+	})
+
 	t.Run("changing a password invalidates outstanding reset tokens", func(t *testing.T) {
 		f := newFixture(t)
 		u := newUser(t, f, "reset@example.com")
@@ -103,8 +167,8 @@ func runStoreContract(t *testing.T, newFixture func(t *testing.T) storeFixture) 
 		}); err != nil {
 			t.Fatalf("CreatePasswordReset: %v", err)
 		}
-		if err := f.Store.ChangePassword(ctx, u.ID, "new-hash", ""); err != nil {
-			t.Fatalf("ChangePassword: %v", err)
+		if err := f.Store.ChangeVerifiedPassword(ctx, u.ID, "hash-"+u.Email, "new-hash", ""); err != nil {
+			t.Fatalf("ChangeVerifiedPassword: %v", err)
 		}
 		// The token must no longer be redeemable: a mail sitting in an
 		// intercepted inbox outliving the change made to lock somebody out is
@@ -247,11 +311,11 @@ func runStoreContract(t *testing.T, newFixture func(t *testing.T) storeFixture) 
 		mine := newUser(t, f, "mine@example.com")
 		other := newUser(t, f, "other@example.com")
 		for _, u := range []User{mine, other} {
-			if _, err := f.Store.CreateAPIKey(ctx, APIKey{
+			if _, err := f.Store.CreateVerifiedAPIKey(ctx, APIKey{
 				UserID: u.ID, Name: "k", Prefix: "upt_" + u.Email[:3],
 				KeyHash: "hash-" + u.Email, Scopes: []string{ScopeRead},
-			}); err != nil {
-				t.Fatalf("CreateAPIKey: %v", err)
+			}, "hash-"+u.Email); err != nil {
+				t.Fatalf("CreateVerifiedAPIKey: %v", err)
 			}
 		}
 		n, err := f.Store.DeleteAPIKeysByUser(ctx, mine.ID)

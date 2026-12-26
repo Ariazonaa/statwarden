@@ -22,6 +22,12 @@ var ErrNotFound = errors.New("not found")
 // status-page slug, …). Handlers translate it to 409.
 var ErrConflict = errors.New("conflict")
 
+// ErrPasswordChanged is returned by the writes that rest on a password check
+// when the account no longer carries the hash that check was made against: the
+// password was changed or reset while it ran. Handlers translate it to
+// the refusal a wrong password gets.
+var ErrPasswordChanged = errors.New("the password was changed since it was verified")
+
 // ErrParentCycle is returned by the store when a write would leave the monitor
 // parent graph containing a cycle. The API validates for this first and gives a
 // friendlier message; this is the check inside the writing transaction, which
@@ -189,9 +195,15 @@ type userStore interface {
 	GetCredentialsByLogin(ctx context.Context, login string) (Credentials, error)
 	GetCredentialsByID(ctx context.Context, id int64) (Credentials, error)
 	ListUsers(ctx context.Context) ([]User, error)
-	UpdateUser(ctx context.Context, id int64, email, username, displayName, role string, isActive bool) (User, error)
+	// ChangeVerifiedEmail replaces only the address, and only while the account's
+	// password hash is still verifiedHash, the one the caller's password was
+	// checked against; otherwise it answers ErrPasswordChanged. The address is
+	// where the next reset link goes, so a change checked against a password that
+	// has since been replaced must not land. Role and the active flag stay
+	// untouched: writing back values read earlier would undo an admin's edit.
+	ChangeVerifiedEmail(ctx context.Context, id int64, verifiedHash, email string) (User, error)
 	UpdateUserPassword(ctx context.Context, id int64, passwordHash string) error
-	// ChangePassword sets a new password AND revokes what the old one could
+	// ChangeVerifiedPassword sets a new password AND revokes what the old one could
 	// still reach, in one transaction: every session except keepSessionID, and
 	// every outstanding reset token.
 	//
@@ -203,7 +215,12 @@ type userStore interface {
 	// reset tokens are the same problem a step removed: a mail sitting in an
 	// old inbox stayed redeemable for its full hour after the account had
 	// deliberately been secured.
-	ChangePassword(ctx context.Context, id int64, passwordHash, keepSessionID string) error
+	//
+	// verifiedHash is the hash the caller's current password was checked against.
+	// When the account no longer carries it the call changes nothing and answers
+	// ErrPasswordChanged: a recovery that completed during the check would
+	// otherwise be overwritten by whoever it was meant to lock out.
+	ChangeVerifiedPassword(ctx context.Context, id int64, verifiedHash, passwordHash, keepSessionID string) error
 	// InvalidatePasswordResets marks every outstanding reset token for a user
 	// used. Changing the e-mail address calls it: the tokens were mailed to the
 	// PREVIOUS address, which is exactly the address being moved away from.
@@ -217,7 +234,7 @@ type userStore interface {
 	// switched off and an unknown code are all (false, nil).
 	ConsumeBackupCode(ctx context.Context, userID int64, code string) (bool, error)
 	// SetUserAvatar replaces only avatar_path, leaving e-mail, role and every
-	// other column untouched. UpdateUser is full-replace, so the avatar endpoint
+	// other column untouched. UpdateUserGuarded is full-replace, so the avatar endpoint
 	// would otherwise have to round-trip the whole user just to store a file
 	// name, and avatar_path would stop being server-owned. It mirrors
 	// SetStatusPageLogo, including the second result: the path this write
@@ -230,6 +247,11 @@ type userStore interface {
 
 type sessionStore interface {
 	CreateSession(ctx context.Context, s Session) error
+	// CreateVerifiedSession is CreateSession for a login that proved a password.
+	// It inserts only while the account's hash is still verifiedHash and answers
+	// ErrPasswordChanged otherwise, serialised against the password write: a
+	// session is either there for the revocation to delete or never created.
+	CreateVerifiedSession(ctx context.Context, s Session, verifiedHash string) error
 	GetSession(ctx context.Context, id string) (Session, error)
 	TouchSession(ctx context.Context, id string, lastSeen, expires time.Time) error
 	DeleteSession(ctx context.Context, id string) error
@@ -238,7 +260,10 @@ type sessionStore interface {
 }
 
 type apiKeyStore interface {
-	CreateAPIKey(ctx context.Context, k APIKey) (APIKey, error)
+	// CreateVerifiedAPIKey stores a key under the same condition as
+	// CreateVerifiedSession, because a password change revokes keys as well.
+	// verifiedHash is empty for an account without a local password.
+	CreateVerifiedAPIKey(ctx context.Context, k APIKey, verifiedHash string) (APIKey, error)
 	GetAPIKeyByHash(ctx context.Context, hash string) (APIKey, error)
 	ListAPIKeys(ctx context.Context, userID int64) ([]APIKey, error)
 	TouchAPIKey(ctx context.Context, id int64, at time.Time) error

@@ -25,7 +25,7 @@ func (s *server) handleTOTPEnroll(w http.ResponseWriter, r *http.Request) {
 	// attach an authenticator the owner knows nothing about — and, since
 	// disabling 2FA needs the password the attacker does not have, lock them
 	// out of their own account with it.
-	if !s.reauthenticate(w, r, req) {
+	if _, ok := s.reauthenticate(w, r, req); !ok {
 		return
 	}
 	u, err := s.store.GetUserByID(r.Context(), p.userID)
@@ -124,7 +124,7 @@ func (s *server) handleTOTPDisable(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	if !s.reauthenticate(w, r, req) {
+	if _, ok := s.reauthenticate(w, r, req); !ok {
 		return
 	}
 	if err := s.setUserTOTP(r.Context(), p.userID, "", false, nil); storeError(w, err) {
@@ -145,7 +145,7 @@ func (s *server) handleRegenerateBackupCodes(w http.ResponseWriter, r *http.Requ
 	// Regenerating invalidates the owner's printed codes and hands the caller a
 	// fresh set — a way to take the second factor away from someone while
 	// keeping it for yourself.
-	if !s.reauthenticate(w, r, req) {
+	if _, ok := s.reauthenticate(w, r, req); !ok {
 		return
 	}
 	creds, err := s.credentialsByID(r.Context(), p.userID)
@@ -230,7 +230,8 @@ func (s *server) handleCreateAPIKey(w http.ResponseWriter, r *http.Request) {
 	// takes it away — which the owner has no reason to do for a key they never
 	// saw minted. Minting one from a borrowed session is how a temporary
 	// foothold becomes permanent.
-	if !s.reauthenticate(w, r, req.stepUp) {
+	verifiedHash, ok := s.reauthenticate(w, r, req.stepUp)
+	if !ok {
 		return
 	}
 	if req.Name == "" {
@@ -261,14 +262,14 @@ func (s *server) handleCreateAPIKey(w http.ResponseWriter, r *http.Request) {
 		writeProblemDetail(w, http.StatusInternalServerError, "generate key")
 		return
 	}
-	key, err := s.store.CreateAPIKey(r.Context(), APIKey{
+	key, err := s.store.CreateVerifiedAPIKey(r.Context(), APIKey{
 		UserID:    p.userID,
 		Name:      req.Name,
 		Prefix:    prefix,
 		KeyHash:   auth.HashToken(secret),
 		Scopes:    scopes,
 		ExpiresAt: expiresAt,
-	})
+	}, verifiedHash)
 	if storeError(w, err) {
 		return
 	}
