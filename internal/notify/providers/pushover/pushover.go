@@ -18,6 +18,7 @@ import (
 
 	"github.com/Ariazonaa/statwarden/internal/domain"
 	"github.com/Ariazonaa/statwarden/internal/httpx"
+	"github.com/Ariazonaa/statwarden/internal/notify/clip"
 	"github.com/Ariazonaa/statwarden/internal/notify/registry"
 )
 
@@ -36,6 +37,14 @@ const defaultBaseURL = "https://api.pushover.net"
 const (
 	emergencyRetry  = "60"   // seconds, at least 30
 	emergencyExpire = "3600" // seconds, at most 10800
+)
+
+// The API's length limits, in characters.
+const (
+	maxMessage  = 1024
+	maxTitle    = 250
+	maxURL      = 512
+	maxURLTitle = 100
 )
 
 // Config is the Pushover channel's plaintext configuration (the secrets layer
@@ -102,17 +111,17 @@ func (n *Notifier) Send(ctx context.Context, cfg json.RawMessage, event domain.N
 	form := url.Values{}
 	form.Set("token", c.Token)
 	form.Set("user", c.User)
-	form.Set("message", message(event))
+	form.Set("message", clip.Text(message(event), maxMessage))
 	if event.Title != "" {
-		form.Set("title", event.Title)
+		form.Set("title", clip.Text(event.Title, maxTitle))
 	}
 	if c.Device != "" {
 		form.Set("device", c.Device)
 	}
-	if event.MonitorURL != "" {
+	if event.MonitorURL != "" && len(event.MonitorURL) <= maxURL { // half a link leads nowhere
 		form.Set("url", event.MonitorURL)
 		if event.MonitorName != "" {
-			form.Set("url_title", event.MonitorName)
+			form.Set("url_title", clip.Text(event.MonitorName, maxURLTitle))
 		}
 	}
 	prio := priority(c, event)

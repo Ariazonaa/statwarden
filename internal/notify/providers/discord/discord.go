@@ -17,6 +17,7 @@ import (
 
 	"github.com/Ariazonaa/statwarden/internal/domain"
 	"github.com/Ariazonaa/statwarden/internal/httpx"
+	"github.com/Ariazonaa/statwarden/internal/notify/clip"
 	"github.com/Ariazonaa/statwarden/internal/notify/registry"
 )
 
@@ -25,6 +26,13 @@ func init() { registry.Register(New()) }
 // httpTimeout bounds a single delivery; the dispatcher also applies its own
 // per-send context deadline.
 const httpTimeout = 10 * time.Second
+
+// The embed length limits, in characters.
+const (
+	maxTitle       = 256
+	maxDescription = 4096
+	maxFieldValue  = 1024
+)
 
 // Config is the Discord channel's plaintext configuration (the secrets layer
 // encrypts the whole blob at rest).
@@ -101,8 +109,8 @@ func (n *Notifier) Send(ctx context.Context, cfg json.RawMessage, event domain.N
 	}
 
 	em := embed{
-		Title:       fmt.Sprintf("%s %s", statusEmoji(event), event.Title),
-		Description: event.Body,
+		Title:       clip.Text(fmt.Sprintf("%s %s", statusEmoji(event), event.Title), maxTitle),
+		Description: clip.Text(event.Body, maxDescription),
 		Color:       statusColor(event),
 		Fields:      buildFields(event),
 		Footer:      &embedFooter{Text: "Statwarden"},
@@ -149,7 +157,7 @@ func buildFields(event domain.NotificationEvent) []embedField {
 		fields = append(fields, embedField{Name: "Status", Value: string(event.Status), Inline: true})
 	}
 	if event.MonitorURL != "" {
-		fields = append(fields, embedField{Name: "URL", Value: event.MonitorURL, Inline: false})
+		fields = append(fields, embedField{Name: "URL", Value: clip.Text(event.MonitorURL, maxFieldValue), Inline: false})
 	}
 	return fields
 }
