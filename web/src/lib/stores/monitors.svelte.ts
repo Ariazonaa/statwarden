@@ -128,8 +128,9 @@ class MonitorsStore {
 			const m = this.get(sc.monitorId);
 			if (!m) return;
 			m.status = sc.to;
-			if (sc.to === 'down') toast.error(`${m.name} is down`);
-			else if (sc.from === 'down' && sc.to === 'up') toast.success(`${m.name} recovered`);
+			if (sc.to === 'down') toast.error(t('monitor.wentDown', { name: m.name }));
+			else if (sc.from === 'down' && sc.to === 'up')
+				toast.success(t('monitor.recovered', { name: m.name }));
 		}
 	}
 

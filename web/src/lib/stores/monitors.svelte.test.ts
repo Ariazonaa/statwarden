@@ -152,4 +152,28 @@ describe('monitors live reconciliation', () => {
 		expect(monitors.get('1').status).toBe('down');
 		stopAgain();
 	});
+
+	it('announces an outage and a recovery in the selected language', async () => {
+		const { i18n } = await import('$lib/i18n');
+		const { toast } = await import('$lib/design-system');
+		i18n.setLocale('de', { persist: false });
+		const error = vi.spyOn(toast, 'error').mockImplementation(() => 0 as never);
+		const success = vi.spyOn(toast, 'success').mockImplementation(() => 0 as never);
+		monitors.items = [seedMonitor()];
+		const stop = monitors.activate();
+		ws.connect();
+		const sock = FakeWebSocket.instances[0];
+		sock.fireOpen();
+		const change = (from: string, to: string) =>
+			sock.fireMessage({
+				type: 'state_change',
+				topic: 'dashboard:all',
+				data: { monitor_id: 1, from, to, at: Date.now() }
+			});
+		change('up', 'down');
+		change('down', 'up');
+		expect(error).toHaveBeenCalledWith('API ist ausgefallen');
+		expect(success).toHaveBeenCalledWith('API ist wieder erreichbar');
+		stop();
+	});
 });
