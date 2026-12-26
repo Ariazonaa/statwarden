@@ -21,6 +21,9 @@ type fakeServer struct {
 	// greeting replaces the 220 banner, to stand in for a service that is not
 	// an SMTP server at all.
 	greeting string
+	// dropOnQuit closes the connection on QUIT without a reply, as some relays
+	// do once they have queued the message.
+	dropOnQuit bool
 
 	mu       sync.Mutex
 	envelope []string
@@ -87,6 +90,9 @@ func (s *fakeServer) serve(conn net.Conn) {
 			inData = true
 			reply("354 go ahead")
 		case verb == "QUIT":
+			if s.dropOnQuit {
+				return
+			}
 			reply("221 bye")
 			return
 		default:
@@ -158,5 +164,17 @@ func TestANonSMTPBannerIsNotReflected(t *testing.T) {
 		if strings.Contains(err.Error(), "internal-build-host") {
 			t.Errorf("the error reflects the remote banner: %v", err)
 		}
+	}
+}
+
+// The 250 after DATA is the server taking responsibility for the mail. Failing
+// the delivery because QUIT went unanswered made the dispatcher send the same
+// mail again on every retry.
+func TestAnUnansweredQuitDoesNotFailADeliveredMail(t *testing.T) {
+	srv := startFakeServer(t, "")
+	srv.dropOnQuit = true
+	cfg := srv.config(t, "alerts@example.test", "ops@example.test")
+	if err := New().Send(context.Background(), cfg, domain.NotificationEvent{Kind: domain.EventKindTest, Title: "t"}); err != nil {
+		t.Fatalf("Send error = %v, want none: the server had accepted the mail", err)
 	}
 }

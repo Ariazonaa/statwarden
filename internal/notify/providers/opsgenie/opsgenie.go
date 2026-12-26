@@ -20,6 +20,7 @@ import (
 
 	"github.com/Ariazonaa/statwarden/internal/domain"
 	"github.com/Ariazonaa/statwarden/internal/httpx"
+	"github.com/Ariazonaa/statwarden/internal/notify/clip"
 	"github.com/Ariazonaa/statwarden/internal/notify/registry"
 )
 
@@ -34,6 +35,10 @@ const (
 	baseURLUS = "https://api.opsgenie.com"
 	baseURLEU = "https://api.eu.opsgenie.com"
 )
+
+// maxMessage is the documented length of an alert's message, in characters. The
+// full text is in the description.
+const maxMessage = 130
 
 // Config is the Opsgenie channel's plaintext configuration (the secrets layer
 // encrypts the whole blob at rest).
@@ -226,10 +231,10 @@ func alertFor(ev domain.NotificationEvent) (alias string, closes bool) {
 
 func message(ev domain.NotificationEvent) string {
 	if ev.Title != "" {
-		return ev.Title
+		return clip.Text(ev.Title, maxMessage)
 	}
 	if ev.Body != "" {
-		return ev.Body
+		return clip.Text(ev.Body, maxMessage)
 	}
 	return "Statwarden notification"
 }

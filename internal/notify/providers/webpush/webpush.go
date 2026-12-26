@@ -22,6 +22,7 @@ import (
 
 	"github.com/Ariazonaa/statwarden/internal/domain"
 	"github.com/Ariazonaa/statwarden/internal/httpx"
+	"github.com/Ariazonaa/statwarden/internal/notify/clip"
 	"github.com/Ariazonaa/statwarden/internal/notify/registry"
 )
 
@@ -34,6 +35,10 @@ const httpTimeout = 10 * time.Second
 // pushTTL is how long (seconds) the push service should retain the message if
 // the client is offline.
 const pushTTL = 60
+
+// maxPayload keeps the message inside one 4096-byte push record with room for
+// the encryption overhead.
+const maxPayload = 3900
 
 // Config is the Web Push channel's plaintext configuration (the secrets layer
 // encrypts the whole blob at rest).
@@ -69,7 +74,16 @@ type Notifier struct {
 
 // New builds a Web Push Notifier that delivers through webpush-go.
 func New() *Notifier {
-	return &Notifier{send: webpush.SendNotificationWithContext}
+	return &Notifier{send: deliver}
+}
+
+// deliver hands the message to webpush-go. The library puts "mailto:" in front
+// of every subject that is not an https URL, while the configured one already
+// carries it; "mailto:mailto:…" is not a valid contact for the push service.
+func deliver(ctx context.Context, payload []byte, sub *webpush.Subscription, opts *webpush.Options) (*http.Response, error) {
+	o := *opts
+	o.Subscriber = strings.TrimPrefix(o.Subscriber, "mailto:")
+	return webpush.SendNotificationWithContext(ctx, payload, sub, &o)
 }
 
 // Type implements registry.Notifier.
@@ -117,12 +131,7 @@ func (n *Notifier) Send(ctx context.Context, cfg json.RawMessage, event domain.N
 		return err
 	}
 
-	payload, err := json.Marshal(message{
-		Title: event.Title,
-		Body:  buildBody(event),
-		URL:   event.MonitorURL,
-		Tag:   fmt.Sprintf("statwarden-%d", event.MonitorID),
-	})
+	payload, err := buildPayload(event)
 	if err != nil {
 		return fmt.Errorf("webpush: marshal payload: %w", err)
 	}
@@ -145,6 +154,27 @@ func (n *Notifier) Send(ctx context.Context, cfg json.RawMessage, event domain.N
 		return fmt.Errorf("webpush: send: unexpected status %s", resp.Status)
 	}
 	return nil
+}
+
+// buildPayload encodes the message, shortened if it would not fit: a record that
+// is too long is refused before it is sent, on every retry.
+func buildPayload(event domain.NotificationEvent) ([]byte, error) {
+	m := message{
+		Title: clip.Text(event.Title, 250),
+		Body:  buildBody(event),
+		URL:   event.MonitorURL,
+		Tag:   fmt.Sprintf("statwarden-%d", event.MonitorID),
+	}
+	if len(m.URL) > maxPayload/4 {
+		m.URL = "" // half a link leads nowhere
+	}
+	for limit := maxPayload; ; limit /= 2 {
+		m.Body = clip.Text(m.Body, limit)
+		payload, err := json.Marshal(m)
+		if err != nil || len(payload) <= maxPayload || limit == 0 {
+			return payload, err
+		}
+	}
 }
 
 // buildBody renders the notification body from the already-rendered event.

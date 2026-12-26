@@ -18,6 +18,7 @@ import (
 
 	"github.com/Ariazonaa/statwarden/internal/domain"
 	"github.com/Ariazonaa/statwarden/internal/httpx"
+	"github.com/Ariazonaa/statwarden/internal/notify/clip"
 	"github.com/Ariazonaa/statwarden/internal/notify/registry"
 )
 
@@ -30,6 +31,21 @@ const httpTimeout = 10 * time.Second
 // defaultBaseURL is the public Pushover API host. Tests point baseURL at an
 // httptest server instead.
 const defaultBaseURL = "https://api.pushover.net"
+
+// An emergency message (priority 2) repeats until somebody acknowledges it, and
+// the API refuses one that does not say how often and for how long.
+const (
+	emergencyRetry  = "60"   // seconds, at least 30
+	emergencyExpire = "3600" // seconds, at most 10800
+)
+
+// The API's length limits, in characters.
+const (
+	maxMessage  = 1024
+	maxTitle    = 250
+	maxURL      = 512
+	maxURLTitle = 100
+)
 
 // Config is the Pushover channel's plaintext configuration (the secrets layer
 // encrypts the whole blob at rest).
@@ -95,20 +111,25 @@ func (n *Notifier) Send(ctx context.Context, cfg json.RawMessage, event domain.N
 	form := url.Values{}
 	form.Set("token", c.Token)
 	form.Set("user", c.User)
-	form.Set("message", message(event))
+	form.Set("message", clip.Text(message(event), maxMessage))
 	if event.Title != "" {
-		form.Set("title", event.Title)
+		form.Set("title", clip.Text(event.Title, maxTitle))
 	}
 	if c.Device != "" {
 		form.Set("device", c.Device)
 	}
-	if event.MonitorURL != "" {
+	if event.MonitorURL != "" && len(event.MonitorURL) <= maxURL { // half a link leads nowhere
 		form.Set("url", event.MonitorURL)
 		if event.MonitorName != "" {
-			form.Set("url_title", event.MonitorName)
+			form.Set("url_title", clip.Text(event.MonitorName, maxURLTitle))
 		}
 	}
-	form.Set("priority", strconv.Itoa(priority(c, event)))
+	prio := priority(c, event)
+	form.Set("priority", strconv.Itoa(prio))
+	if prio == 2 {
+		form.Set("retry", emergencyRetry)
+		form.Set("expire", emergencyExpire)
+	}
 	if !event.At.IsZero() {
 		form.Set("timestamp", strconv.FormatInt(event.At.Unix(), 10))
 	}

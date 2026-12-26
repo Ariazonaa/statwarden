@@ -17,6 +17,7 @@ import (
 
 	"github.com/Ariazonaa/statwarden/internal/domain"
 	"github.com/Ariazonaa/statwarden/internal/httpx"
+	"github.com/Ariazonaa/statwarden/internal/notify/clip"
 	"github.com/Ariazonaa/statwarden/internal/notify/registry"
 )
 
@@ -29,6 +30,9 @@ const httpTimeout = 10 * time.Second
 // defaultBaseURL is the public Telegram Bot API host. Tests point baseURL at
 // an httptest server instead.
 const defaultBaseURL = "https://api.telegram.org"
+
+// maxText is the longest message sendMessage accepts, in UTF-16 units.
+const maxText = 4096
 
 // Config is the Telegram channel's plaintext configuration (the secrets layer
 // encrypts the whole blob at rest).
@@ -148,7 +152,7 @@ func buildText(event domain.NotificationEvent) string {
 		b.WriteString("\n")
 		b.WriteString(event.MonitorURL)
 	}
-	return b.String()
+	return clip.Text(b.String(), maxText)
 }
 
 // statusEmoji picks a leading emoji for the event.

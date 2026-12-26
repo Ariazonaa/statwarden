@@ -13,6 +13,7 @@
 package notify
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -20,6 +21,7 @@ import (
 	"log/slog"
 	"maps"
 	"runtime/debug"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -138,6 +140,9 @@ type CertExpiryEvent struct {
 	ValidTo       time.Time
 	DaysRemaining int
 	Expired       bool
+	// At is when the threshold was crossed; HandleCertExpiry fills it in. It
+	// travels with the event so a retry carries the timestamp of the first try.
+	At time.Time
 }
 
 // downState tracks one ongoing outage: when it started, its resend timer, its
@@ -279,6 +284,14 @@ type Dispatcher struct {
 	// left to stop them. A DOWN older than this instant announces an outage
 	// that is already over and is discarded instead.
 	lastNotDown map[int64]time.Time
+	// startedAt is when this dispatcher was built. An event older than it was
+	// accepted by a previous process and can only be an outbox replay.
+	startedAt time.Time
+	// restoredAt and openAtRestore are what Restore found: the monitors that
+	// were DOWN at that instant. They stand in for lastNotDown, which does not
+	// survive a restart; restoredAt stays zero when Restore could not tell.
+	restoredAt    time.Time
+	openAtRestore map[int64]struct{}
 	// held is the set of outbox rows this process has queued and not yet
 	// finished with. See queueHeld.
 	held map[int64]struct{}
@@ -335,6 +348,7 @@ func New(opts Options) *Dispatcher {
 		down:         make(map[int64]*downState),
 		forgotten:    make(map[int64]struct{}),
 		lastNotDown:  map[int64]time.Time{},
+		startedAt:    opts.Clock.Now(),
 		held:         map[int64]struct{}{},
 		mutes:        make(map[int64]time.Time),
 		digestBuf:    make(map[int64]*digestBuffer),
@@ -484,10 +498,18 @@ func (d *Dispatcher) runTask(task func(context.Context)) {
 // not news. Levels still ahead keep a timer for the delay that remains, and the
 // resend reminder restarts from now.
 func (d *Dispatcher) Restore(ctx context.Context) error {
+	asOf := d.clock.Now()
 	outages, err := d.store.OpenOutages(ctx)
 	if err != nil {
 		return fmt.Errorf("notify: load open outages: %w", err)
 	}
+	open := make(map[int64]struct{}, len(outages))
+	for _, o := range outages {
+		open[o.MonitorID] = struct{}{}
+	}
+	d.mu.Lock()
+	d.restoredAt, d.openAtRestore = asOf, open
+	d.mu.Unlock()
 	now := d.clock.Now()
 	restored := 0
 	for _, o := range outages {
@@ -967,6 +989,9 @@ func (d *Dispatcher) sweepOutbox(ctx context.Context) {
 		d.log.Error("notify: could not claim outbox work", "error", err)
 		return
 	}
+	// UPDATE … RETURNING promises no order, and a monitor's events have to run
+	// in the order they happened.
+	slices.SortFunc(items, func(a, b OutboxItem) int { return cmp.Compare(a.ID, b.ID) })
 	for _, item := range items {
 		run, err := d.replay(item)
 		if err != nil {
@@ -1031,7 +1056,7 @@ func (d *Dispatcher) replay(item OutboxItem) (func(context.Context) outcome, err
 			return nil, err
 		}
 		return func(ctx context.Context) outcome {
-			return d.processEscalation(ctx, ev.MonitorID, ev.Delay)
+			return d.processEscalation(ctx, ev)
 		}, nil
 	default:
 		return nil, fmt.Errorf("unknown outbox kind %q", item.Kind)
@@ -1044,6 +1069,10 @@ func (d *Dispatcher) replay(item OutboxItem) (func(context.Context) outcome, err
 type escalationEvent struct {
 	MonitorID int64         `json:"monitor_id"`
 	Delay     time.Duration `json:"delay_ns"`
+	// At is when the level's timer fired. It ties the escalation to its outage
+	// and is the timestamp every attempt carries. Zero in a row written before
+	// the field existed.
+	At time.Time `json:"at"`
 }
 
 // submitEscalation records an escalation level durably, then queues it.
@@ -1056,7 +1085,8 @@ type escalationEvent struct {
 // delay has elapsed as done, so not even a restart retried it. Meanwhile the
 // level-0 alert for the same outage was being retried ten times from the outbox.
 func (d *Dispatcher) submitEscalation(monitorID int64, delay time.Duration) {
-	payload, err := json.Marshal(escalationEvent{MonitorID: monitorID, Delay: delay})
+	ev := escalationEvent{MonitorID: monitorID, Delay: delay, At: d.clock.Now()}
+	payload, err := json.Marshal(ev)
 	if err != nil {
 		d.log.Error("notify: cannot encode escalation",
 			"monitor_id", monitorID, "delay", delay, "error", err)
@@ -1064,12 +1094,15 @@ func (d *Dispatcher) submitEscalation(monitorID int64, delay time.Duration) {
 	}
 	d.submit(
 		OutboxRecord{Kind: OutboxEscalation, MonitorID: monitorID, Payload: payload},
-		func(ctx context.Context) outcome { return d.processEscalation(ctx, monitorID, delay) },
+		func(ctx context.Context) outcome { return d.processEscalation(ctx, ev) },
 	)
 }
 
 // HandleCertExpiry is wired to the sslcheck sweeper's OnEvent.
 func (d *Dispatcher) HandleCertExpiry(ev CertExpiryEvent) {
+	if ev.At.IsZero() {
+		ev.At = d.clock.Now()
+	}
 	payload, err := json.Marshal(ev)
 	if err != nil {
 		d.log.Error("notify: cannot encode cert expiry", "monitor_id", ev.MonitorID, "error", err)
@@ -1254,14 +1287,20 @@ func (d *Dispatcher) noteNotDown(monitorID int64, at time.Time) {
 	}
 }
 
-// supersededDown reports whether a DOWN describes an outage that a later
-// transition, already processed, has ended.
+// supersededDown reports whether a DOWN describes an outage that has ended: a
+// later transition was already processed, or the DOWN is left over from a
+// previous process and the monitor was no longer down when this one started.
 func (d *Dispatcher) supersededDown(sc domain.StateChange) bool {
 	if sc.At.IsZero() {
 		return false
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if sc.At.Before(d.restoredAt) {
+		if _, open := d.openAtRestore[sc.MonitorID]; !open {
+			return true
+		}
+	}
 	return sc.At.Before(d.lastNotDown[sc.MonitorID])
 }
 
@@ -1411,7 +1450,22 @@ func (d *Dispatcher) processRecovery(ctx context.Context, sc domain.StateChange)
 		since = st.since
 	}
 	d.mu.Unlock()
-	if !tracked {
+	if !tracked && !sc.At.IsZero() && sc.At.Before(d.startedAt) {
+		// A recovery the previous process could not deliver. The monitor is up,
+		// so Restore had no outage to adopt; the delivery log still knows which
+		// channels were told DOWN and nothing since.
+		told, err := d.store.ChannelsAwaitingRecovery(ctx, sc.MonitorID)
+		if err != nil {
+			d.log.Error("notify: could not read who is owed a recovery",
+				"monitor_id", sc.MonitorID, "error", err)
+			return outcomeRetry
+		}
+		notified = make(map[int64]bool, len(told))
+		for _, id := range told {
+			notified[id] = true
+		}
+	}
+	if !tracked && len(notified) == 0 {
 		// Nobody was alerted about this outage, so there is nothing to resolve.
 		// Reachable when the outage was suppressed (maintenance, parent down) or
 		// when it began before this process and Restore could not adopt it. It
@@ -1441,7 +1495,9 @@ func (d *Dispatcher) processRecovery(ctx context.Context, sc domain.StateChange)
 	}
 	ev := d.buildMonitorEvent(domain.EventKindUp, sc.MonitorID, settings, sc.Message, sc.At)
 	ev.Status = domain.StatusUp
-	ev.DownSince = &since
+	if !since.IsZero() {
+		ev.DownSince = &since
+	}
 	reached, res := d.deliver(ctx, targets, ev)
 	if res == outcomeDone {
 		// Delivered: only now is the outage finished with.
@@ -1543,8 +1599,12 @@ func (d *Dispatcher) processResend(ctx context.Context, monitorID int64) {
 // of them was reached. That is what lets the outbox run it again — and what makes
 // the retry terminate, since a channel reached on an earlier attempt drops out of
 // the target set.
-func (d *Dispatcher) processEscalation(ctx context.Context, monitorID int64, delay time.Duration) outcome {
-	now := d.clock.Now()
+func (d *Dispatcher) processEscalation(ctx context.Context, esc escalationEvent) outcome {
+	monitorID, delay := esc.MonitorID, esc.Delay
+	at := esc.At
+	if at.IsZero() {
+		at = d.clock.Now()
+	}
 	d.mu.Lock()
 	st, stillDown := d.down[monitorID]
 	// A `resolving` entry is an outage that is OVER — it survives only so the
@@ -1566,6 +1626,14 @@ func (d *Dispatcher) processEscalation(ctx context.Context, monitorID int64, del
 		return outcomeDone
 	}
 	since := st.since
+	if since.After(at) {
+		// The outage this level belonged to is over and another has begun. That
+		// one has its own timers; acting on this would page before the delay.
+		d.mu.Unlock()
+		d.log.Info("escalation dropped: the outage it belongs to has ended",
+			"monitor_id", monitorID, "delay", delay, "at", at)
+		return outcomeDone
+	}
 	already := maps.Clone(st.notified)
 	d.mu.Unlock()
 
@@ -1584,7 +1652,7 @@ func (d *Dispatcher) processEscalation(ctx context.Context, monitorID int64, del
 	if len(targets) == 0 {
 		return outcomeDone
 	}
-	ev := d.buildMonitorEvent(domain.EventKindDown, monitorID, settings, "", now)
+	ev := d.buildMonitorEvent(domain.EventKindDown, monitorID, settings, "", at)
 	ev.Status = domain.StatusDown
 	ev.Escalation = true
 	ev.DownSince = &since
@@ -1678,7 +1746,11 @@ func (d *Dispatcher) processCertExpiry(ctx context.Context, ce CertExpiryEvent) 
 	if ce.Issuer != "" {
 		msg = "issued by " + ce.Issuer
 	}
-	ev := d.buildMonitorEvent(domain.EventKindCertExpiry, ce.MonitorID, settings, msg, d.clock.Now())
+	at := ce.At
+	if at.IsZero() { // a row written before the field existed
+		at = d.clock.Now()
+	}
+	ev := d.buildMonitorEvent(domain.EventKindCertExpiry, ce.MonitorID, settings, msg, at)
 	if ev.MonitorName == "" {
 		ev.MonitorName = ce.MonitorName
 	}
@@ -1705,6 +1777,11 @@ func (d *Dispatcher) Reset(monitorID int64) {
 	delete(d.forgotten, monitorID)
 	d.clearDownLocked(monitorID)
 	delete(d.mutes, monitorID)
+	// A DOWN still waiting in the outbox for a channel that missed it is about
+	// the outage just closed. Replayed, it would open that outage again.
+	if now := d.clock.Now(); now.After(d.lastNotDown[monitorID]) {
+		d.lastNotDown[monitorID] = now
+	}
 }
 
 // Forget drops every piece of per-monitor state the dispatcher holds, for a

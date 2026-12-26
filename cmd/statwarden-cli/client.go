@@ -75,6 +75,12 @@ func newClient(o clientOptions) *client {
 				return fmt.Errorf("refusing to follow a redirect that leaves the origin (%s -> %s)",
 					via[0].URL.Redacted(), req.URL.Redacted())
 			}
+			// A 301, 302 or 303 turns a POST or DELETE into a GET, whose 200 would
+			// be reported as a change that never happened.
+			if len(via) > 0 && req.Method != via[0].Method {
+				return fmt.Errorf("refusing a redirect that turns %s into %s; set the base URL to the address it leads to (%s)",
+					via[0].Method, req.Method, req.URL.Redacted())
+			}
 			if len(via) >= 5 {
 				return errors.New("too many redirects")
 			}

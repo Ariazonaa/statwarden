@@ -216,7 +216,11 @@ func smtpSend(ctx context.Context, c Config, msg []byte) error {
 	if err := w.Close(); err != nil {
 		return fmt.Errorf("close body: %w", err)
 	}
-	return client.Quit()
+	// The server accepted the mail when it answered the body. A relay that drops
+	// the connection instead of answering QUIT has still queued it, and an error
+	// here would have the same mail sent again on every retry.
+	_ = client.Quit()
+	return nil
 }
 
 // handshakeError reports a failed greeting without the text the remote end
