@@ -80,3 +80,31 @@ func TestConcurrentSendAndCloseNoPanic(t *testing.T) {
 		srv.Close()
 	}
 }
+
+// TestSubscribeAfterTeardownLeavesNothingBehind pins that a client which is
+// already unregistered cannot join a topic.
+//
+// readPump may still be inside a subscribe when the connection is torn down:
+// the page check reaches the store, and authPump, writePump or a full buffer
+// closes the client meanwhile. unregister had then already swept the client's
+// topics, so the late join was never removed again. The hub kept the dead client
+// and, once its buffer was full, warned about it on every broadcast.
+func TestSubscribeAfterTeardownLeavesNothingBehind(t *testing.T) {
+	h := testHub()
+	conn, srv := dialTest(t, h, false)
+	defer srv.Close()
+	defer conn.Close()
+	c := serverClient(t, h)
+	// The teardown lands exactly while the page check is running.
+	c.canSeePage = func(string) bool {
+		c.close()
+		return true
+	}
+
+	if reason := h.subscribe(c, "status-page:open"); reason == "" {
+		t.Error("a closed client was accepted")
+	}
+	if n := h.topicSize("status-page:open"); n != 0 {
+		t.Fatalf("topic holds %d clients after the only one closed", n)
+	}
+}
