@@ -2,6 +2,8 @@ package api
 
 import (
 	"net/http"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/Ariazonaa/statwarden/internal/auth"
@@ -62,5 +64,43 @@ func TestThePasswordAloneDoesNotRefillTheSecondFactorBudget(t *testing.T) {
 				t.Fatalf("wrong code past the budget = %d, want 429: the password alone refilled it", code)
 			}
 		})
+	}
+}
+
+// TestParallelGuessesShareOneBudget pins that sending the guesses at once does
+// not get around the budget. The lock was consulted only before the password
+// hash, which takes tens of milliseconds and queues for a slot, so every
+// request already waiting there went on to have its code checked.
+func TestParallelGuessesShareOneBudget(t *testing.T) {
+	box, err := secrets.New("test-key-for-reauth-budget")
+	if err != nil {
+		t.Fatalf("new box: %v", err)
+	}
+	h := newHarnessWithBox(t, box)
+	admin := h.setupAdmin()
+	secret, err := auth.NewTOTPSecret()
+	if err != nil {
+		t.Fatalf("NewTOTPSecret: %v", err)
+	}
+	if err := h.store.SetUserTOTP(t.Context(), admin.userID, secret, true, nil); err != nil {
+		t.Fatalf("enable 2FA: %v", err)
+	}
+
+	const guesses = 60
+	var checked atomic.Int32
+	var wg sync.WaitGroup
+	for range guesses {
+		wg.Go(func() {
+			rec := h.requestWith(http.MethodPost, "/api/v1/me/totp/disable",
+				stepUp{Password: "supersecret", TOTPCode: "not-a-code"}, admin)
+			if rec.Code == http.StatusForbidden {
+				checked.Add(1)
+			}
+		})
+	}
+	wg.Wait()
+	// The few hashes that finish at the same instant may overshoot the budget.
+	if got := checked.Load(); got > 2*lockoutThreshold {
+		t.Fatalf("%d of %d parallel guesses were checked, want about %d", got, guesses, lockoutThreshold)
 	}
 }

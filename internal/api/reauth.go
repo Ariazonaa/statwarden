@@ -62,7 +62,11 @@ func (s *server) reauthenticate(w http.ResponseWriter, r *http.Request, su stepU
 	}
 
 	if creds.PasswordHash != "" {
-		if ok, _ := auth.VerifyPassword(su.Password, creds.PasswordHash); !ok {
+		ok, _ := auth.VerifyPassword(su.Password, creds.PasswordHash)
+		if s.reauthLocked(w, p.userID) { // spent while the hash ran, see reauthLocked
+			return "", false
+		}
+		if !ok {
 			s.reauthFailed(r, p.userID)
 			s.audit(r.Context(), &p.userID, "user.reauth_failed", "user", &p.userID, clientIP(r),
 				map[string]any{"factor": "password"})
@@ -104,6 +108,10 @@ func reauthKey(userID int64) string {
 // reauthLocked answers 429 and returns true while the account's budget is spent.
 // It runs before any factor is checked, so a locked bucket cannot be probed
 // with the right answer either.
+//
+// It runs again once the password hash is done. The hash is slow and waits for a
+// slot, so requests sent at once all pass the first look before any of them has
+// failed; the second one is what makes them share the budget.
 func (s *server) reauthLocked(w http.ResponseWriter, userID int64) bool {
 	if !s.lockout.locked(reauthKey(userID)) {
 		return false

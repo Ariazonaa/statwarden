@@ -330,7 +330,11 @@ func (s *server) handleChangePassword(w http.ResponseWriter, r *http.Request) {
 	if s.reauthLocked(w, p.userID) {
 		return
 	}
-	if ok, _ := auth.VerifyPassword(req.CurrentPassword, creds.PasswordHash); !ok {
+	ok, _ := auth.VerifyPassword(req.CurrentPassword, creds.PasswordHash)
+	if s.reauthLocked(w, p.userID) { // spent while the hash ran, see reauthLocked
+		return
+	}
+	if !ok {
 		s.reauthFailed(r, p.userID)
 		writeProblemDetail(w, http.StatusForbidden, "current password is incorrect")
 		return
@@ -413,7 +417,11 @@ func (s *server) handleChangeEmail(w http.ResponseWriter, r *http.Request) {
 	if s.reauthLocked(w, p.userID) {
 		return
 	}
-	if ok, _ := auth.VerifyPassword(req.CurrentPassword, creds.PasswordHash); !ok {
+	ok, _ := auth.VerifyPassword(req.CurrentPassword, creds.PasswordHash)
+	if s.reauthLocked(w, p.userID) { // spent while the hash ran, see reauthLocked
+		return
+	}
+	if !ok {
 		s.reauthFailed(r, p.userID)
 		writeProblemDetail(w, http.StatusForbidden, "current password is incorrect")
 		return
