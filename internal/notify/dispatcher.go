@@ -13,6 +13,7 @@
 package notify
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -20,6 +21,7 @@ import (
 	"log/slog"
 	"maps"
 	"runtime/debug"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -987,6 +989,9 @@ func (d *Dispatcher) sweepOutbox(ctx context.Context) {
 		d.log.Error("notify: could not claim outbox work", "error", err)
 		return
 	}
+	// UPDATE … RETURNING promises no order, and a monitor's events have to run
+	// in the order they happened.
+	slices.SortFunc(items, func(a, b OutboxItem) int { return cmp.Compare(a.ID, b.ID) })
 	for _, item := range items {
 		run, err := d.replay(item)
 		if err != nil {

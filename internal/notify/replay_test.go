@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -129,4 +130,35 @@ func (n *recordingNotifier) Send(_ context.Context, _ json.RawMessage, ev domain
 	defer n.mu.Unlock()
 	n.at = append(n.at, ev.At)
 	return errors.New("provider down")
+}
+
+// is free to do.
+type reversedClaims struct{ *MemStore }
+
+func (s reversedClaims) ClaimOutbox(ctx context.Context, lease time.Duration, limit int) ([]OutboxItem, error) {
+	items, err := s.MemStore.ClaimOutbox(ctx, lease, limit)
+	slices.Reverse(items)
+	return items, err
+}
+
+func TestSweptEventsRunOldestFirst(t *testing.T) {
+	h := newHarness(t, Options{})
+	ch := h.addChannel(t, "c")
+	h.assign(7, assignSpec{id: 1, typ: "c"})
+	for _, start := range []bool{true, false} {
+		if _, err := h.store.EnqueueOutbox(context.Background(), OutboxRecord{
+			Kind: OutboxMaintenance, MonitorID: 7,
+			Payload: mustJSON(t, MaintenanceEvent{MonitorID: 7, MonitorName: "API", Start: start}),
+		}, 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h.expireOutboxLeases()
+	h.d.store = reversedClaims{h.store}
+	h.d.sweepOutbox(context.Background())
+	h.drain(t)
+	sent := ch.Sent()
+	if len(sent) != 2 || sent[0].Kind != domain.EventKindMaintenanceStart || sent[1].Kind != domain.EventKindMaintenanceEnd {
+		t.Fatalf("delivered %+v, want the start before the end", sent)
+	}
 }
