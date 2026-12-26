@@ -292,7 +292,10 @@
 	function bucketLabel(startISO: string): string {
 		const d = new Date(startISO);
 		if (Number.isNaN(d.getTime())) return startISO;
-		const tz = i18n.effectiveTimezone;
+		// Days and months are cut at midnight UTC. In the visitor's zone that is the
+		// evening before anywhere west of Greenwich, and the bar would carry the
+		// name of the previous day or month. An hour is a moment, so it is local.
+		const tz = data?.bucket === 'hour' ? i18n.effectiveTimezone : 'UTC';
 		const opts: Intl.DateTimeFormatOptions =
 			data?.bucket === 'hour'
 				? { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: tz }
