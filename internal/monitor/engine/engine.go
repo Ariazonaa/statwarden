@@ -506,6 +506,9 @@ func (e *Engine) Pause(id int64) error {
 	j.gen++
 	e.stopTimerLocked(j)
 	j.status = domain.StatusPaused
+	// The copy baseSuppression reads for a passive parent. No beat will change it
+	// while the monitor is paused, so a DOWN left here silenced every child.
+	j.monitor.Status = domain.StatusPaused
 	e.mu.Unlock()
 	e.persistStatus(id, domain.StatusPaused)
 	return nil
@@ -522,6 +525,7 @@ func (e *Engine) Resume(id int64) error {
 	j.paused = false
 	j.monitor.Active = true
 	j.status = domain.StatusPending
+	j.monitor.Status = domain.StatusPending
 	j.retries = 0
 	j.successes = 0
 	j.downAt, j.backedOff = time.Time{}, false

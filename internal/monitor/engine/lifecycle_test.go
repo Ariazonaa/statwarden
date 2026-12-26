@@ -91,3 +91,33 @@ func TestAPushMonitorTurnedActiveStartsFromItsRealStatus(t *testing.T) {
 		t.Errorf("stored status = %q, want up", st)
 	}
 }
+
+// A paused parent is not a parent that is down. For a checked parent Pause
+// already said so; for a push parent the engine kept the DOWN it was paused in,
+// and with no beats to ever change that, every child's alert was held back as
+// "parent-down" until someone resumed the parent.
+func TestAPausedPushParentStopsSuppressingItsChildren(t *testing.T) {
+	reg := registry.New()
+	reg.Register(&passiveChecker{scriptChecker{typ: "pushy", fallback: up()}})
+	reg.Register(&scriptChecker{typ: "fake", fallback: down()})
+	rec := &eventRecorder{}
+	e, store, clk := newEngine(t, engine.Options{Registry: reg, OnEvent: rec.record})
+
+	parent := testMonitor(1, "pushy")
+	parent.Status = domain.StatusDown
+	if err := e.Upsert(parent); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Pause(1); err != nil {
+		t.Fatal(err)
+	}
+	child := testMonitor(2, "fake")
+	child.ParentID = &parent.ID
+	if err := e.Upsert(child); err != nil {
+		t.Fatal(err)
+	}
+	firstCheck(t, clk, store)
+	if got := kinds(rec.all()); got != "D" {
+		t.Fatalf("events = %q, want an unsuppressed DOWN of the child", got)
+	}
+}
