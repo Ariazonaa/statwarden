@@ -31,6 +31,13 @@ const httpTimeout = 10 * time.Second
 // httptest server instead.
 const defaultBaseURL = "https://api.pushover.net"
 
+// An emergency message (priority 2) repeats until somebody acknowledges it, and
+// the API refuses one that does not say how often and for how long.
+const (
+	emergencyRetry  = "60"   // seconds, at least 30
+	emergencyExpire = "3600" // seconds, at most 10800
+)
+
 // Config is the Pushover channel's plaintext configuration (the secrets layer
 // encrypts the whole blob at rest).
 type Config struct {
@@ -108,7 +115,12 @@ func (n *Notifier) Send(ctx context.Context, cfg json.RawMessage, event domain.N
 			form.Set("url_title", event.MonitorName)
 		}
 	}
-	form.Set("priority", strconv.Itoa(priority(c, event)))
+	prio := priority(c, event)
+	form.Set("priority", strconv.Itoa(prio))
+	if prio == 2 {
+		form.Set("retry", emergencyRetry)
+		form.Set("expire", emergencyExpire)
+	}
 	if !event.At.IsZero() {
 		form.Set("timestamp", strconv.FormatInt(event.At.Unix(), 10))
 	}
