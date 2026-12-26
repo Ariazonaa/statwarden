@@ -700,6 +700,49 @@ func TestRollupsAreOnlyWrittenForClosedBuckets(t *testing.T) {
 	}
 }
 
+// TestUptimeSeriesMonthlyBarsCombineRollupsAndRaw covers buckets wider than a
+// rollup. The month in progress was answered from raw heartbeats alone, so the
+// days retention had pruned dropped out of its bar although their rollups
+// exist, and one rolled-up day was enough to pass a closed month off as
+// complete.
+func TestUptimeSeriesMonthlyBarsCombineRollupsAndRaw(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 3, 20, 12, 30, 0, 0, time.UTC)
+	month := func(m time.Month) time.Time { return time.Date(2026, m, 1, 0, 0, 0, 0, time.UTC) }
+	inner := NewMemStore()
+	// February: one day rolled up, one the job missed.
+	// March: the 2nd (an outage) is rolled up and pruned, the 19th is rolled up
+	// and still there raw, today is raw only.
+	for _, r := range []Rollup{
+		{MonitorID: 1, BucketAt: month(2).AddDate(0, 0, 9), Up: 10},
+		{MonitorID: 1, BucketAt: month(3).AddDate(0, 0, 1), Down: 10},
+		{MonitorID: 1, BucketAt: month(3).AddDate(0, 0, 18), Up: 1},
+	} {
+		if err := inner.UpsertRollups(ctx, Daily, []Rollup{r}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, hb := range []domain.Heartbeat{
+		{CheckedAt: month(2).AddDate(0, 0, 10), Status: domain.StatusDown},
+		{CheckedAt: month(3).AddDate(0, 0, 18).Add(time.Hour), Status: domain.StatusUp},
+		{CheckedAt: now.Add(-time.Hour), Status: domain.StatusUp},
+	} {
+		hb.MonitorID = 1
+		inner.AddHeartbeat(hb)
+	}
+	svc := NewService(inner, func() time.Time { return now })
+	got, err := svc.UptimeSeries(ctx, 1, []Range{{From: month(2), To: month(3)}, {From: month(3), To: month(4)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].Up != 10 || got[0].Down != 1 {
+		t.Errorf("closed month = %d up / %d down, want 10 / 1", got[0].Up, got[0].Down)
+	}
+	if got[1].Up != 2 || got[1].Down != 10 {
+		t.Errorf("month in progress = %d up / %d down, want 2 / 10", got[1].Up, got[1].Down)
+	}
+}
+
 // rangeRecorder records the span of every raw read.
 type rangeRecorder struct {
 	Store
