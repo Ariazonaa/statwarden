@@ -868,14 +868,39 @@ func (e *Engine) runCheck(j *job, m domain.Monitor, prev domain.MonitorStatus, r
 			e.detectAnomaly(m, res.Latency, now)
 		}
 	}
+	if current {
+		e.applyResult(j, next, newRetries, newSuccesses, now)
+	}
 	j.persistMu.Unlock()
 	persistHeld = false
 
-	e.finishCheck(j, gen, next, newRetries, newSuccesses, current, fireAt, now)
+	e.finishCheck(j, gen, next, newSuccesses, current, fireAt, now)
 }
 
-// finishCheck applies the result to the job and re-arms its timer, under the
-// lock.
+// applyResult takes over the state a check has just written and announced. The
+// caller holds j.persistMu.
+//
+// It does not look at the generation again. Pause and Resume cannot have
+// intervened, they wait for persistMu; an Upsert can, and it supersedes the
+// check without undoing what is already in the database and with the
+// dispatcher. Discarding the state here left the engine believing UP after it
+// had stored and announced DOWN: the next success was no transition, so the row
+// stayed "down" and the outage was never resolved.
+func (e *Engine) applyResult(j *job, next domain.MonitorStatus, retries, successes int, now time.Time) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	j.status = next
+	j.retries = retries
+	j.successes = successes
+	switch {
+	case next != domain.StatusDown:
+		j.downAt, j.backedOff = time.Time{}, false
+	case j.downAt.IsZero():
+		j.downAt = now
+	}
+}
+
+// finishCheck releases the job and re-arms its timer, under the lock.
 //
 // It is a function rather than a block inlined in runCheck for one reason: the
 // deferred Unlock. Written inline with a plain e.mu.Unlock() at the end, a panic
@@ -891,24 +916,13 @@ func (e *Engine) runCheck(j *job, m domain.Monitor, prev domain.MonitorStatus, r
 // TestPanicUnderTheLockDoesNotWedgeTheEngine reproduces it deterministically.
 // Deferring the unlock releases the mutex during the unwind, which is all the
 // recover needs.
-func (e *Engine) finishCheck(j *job, gen uint64, next domain.MonitorStatus, newRetries, newSuccesses int, current bool, fireAt, now time.Time) {
+func (e *Engine) finishCheck(j *job, gen uint64, next domain.MonitorStatus, newSuccesses int, current bool, fireAt, now time.Time) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	j.running = false
 	// Re-check under the lock: a lifecycle change may have landed while we
 	// persisted and emitted outside it.
 	current = current && !j.removed && j.gen == gen
-	if current {
-		j.status = next
-		j.retries = newRetries
-		j.successes = newSuccesses
-		switch {
-		case next != domain.StatusDown:
-			j.downAt, j.backedOff = time.Time{}, false
-		case j.downAt.IsZero():
-			j.downAt = now
-		}
-	}
 	// !j.passive matters here: a monitor switched to a passive type WHILE this
 	// check was in flight reaches this point owning the re-arm. Without the test
 	// the scheduler kept polling a push monitor forever — and pushcheck.Check

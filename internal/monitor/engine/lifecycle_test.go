@@ -1,0 +1,63 @@
+package engine_test
+
+import (
+	"encoding/json"
+	"sync"
+	"testing"
+
+	"github.com/Ariazonaa/statwarden/internal/domain"
+	"github.com/Ariazonaa/statwarden/internal/monitor/engine"
+	"github.com/Ariazonaa/statwarden/internal/monitor/registry"
+)
+
+// Edits, pauses and type changes that meet a check or a state the previous
+// configuration left behind. The fakes and helpers live in engine_test.go.
+
+// An edit that lands while a check is writing its result supersedes the check,
+// but not what the check has already stored and announced. The DOWN was in the
+// database and with the dispatcher while the engine went on believing UP, so
+// the next success was no transition: the row stayed "down" and the outage was
+// never resolved.
+func TestAnEditDuringPersistDoesNotLoseTheWrittenTransition(t *testing.T) {
+	reg := registry.New()
+	reg.Register(&scriptChecker{typ: "fake", queue: []domain.CheckResult{down()}, fallback: up()})
+
+	inPersist := make(chan struct{})
+	release := make(chan struct{})
+	var once sync.Once
+	store := &hookStore{MemStore: engine.NewMemStore()}
+	store.onHeartbeat = func() {
+		once.Do(func() {
+			close(inPersist)
+			<-release
+		})
+	}
+	rec := &eventRecorder{}
+	e, _, clk := newEngine(t, engine.Options{Registry: reg, Store: store, OnEvent: rec.record})
+	m := testMonitor(1, "fake")
+	if err := e.Upsert(m); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.CheckNow(1); err != nil {
+		t.Fatal(err)
+	}
+	<-inPersist
+	m.Config = json.RawMessage(`{"host":"new.example.test"}`)
+	if err := e.Upsert(m); err != nil {
+		t.Fatal(err)
+	}
+	close(release)
+	waitFor(t, "the re-armed timer", func() bool { return clk.Armed() == 1 })
+	if got := kinds(rec.all()); got != "D" {
+		t.Fatalf("events = %q, want the DOWN; this test cannot prove anything", got)
+	}
+
+	runChecks(t, clk, store.MemStore, 1, 1, 0) // up
+	waitFor(t, "the check to finish", func() bool { return clk.Armed() == 1 })
+	if got := kinds(rec.all()); got != "D U" {
+		t.Errorf("events = %q, want %q: the announced outage was never resolved", got, "D U")
+	}
+	if st, _ := store.Status(1); st != domain.StatusUp {
+		t.Errorf("stored status = %s, want up", st)
+	}
+}
