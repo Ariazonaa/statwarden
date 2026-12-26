@@ -184,6 +184,12 @@ func (c Config) handshakeRequest(ctx context.Context, u *url.URL) (*http.Request
 		return nil, "", fmt.Errorf("websocket: build request: %w", err)
 	}
 	for name, value := range c.Headers {
+		// net/http writes Host from req.Host and ignores it in Header; see the
+		// same case in httpcheck.
+		if strings.EqualFold(name, "Host") {
+			req.Host = value
+			continue
+		}
 		req.Header.Set(name, value)
 	}
 	req.Header.Set("Upgrade", "websocket")

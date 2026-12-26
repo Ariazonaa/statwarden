@@ -300,3 +300,26 @@ func TestCheckRejectsOversizedHandshakeHeaders(t *testing.T) {
 		t.Fatalf("Check() = %s (%s), want down for oversized headers", res.Status, res.Message)
 	}
 }
+
+// Go sends the Host header from Request.Host and ignores one in Header, so a
+// configured Host was stored and never sent: a monitor for one virtual host
+// behind a proxy checked whichever one the URL names. httpcheck has the same
+// test for the same reason.
+func TestHostHeaderIsHonoured(t *testing.T) {
+	got := make(chan string, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got <- r.Host
+		upgradeHandler("")(w, r)
+	}))
+	defer srv.Close()
+	var ch Checker
+	res, err := ch.Check(context.Background(), mustCfg(t, Config{
+		URL: wsURL(srv.URL, false), Headers: map[string]string{"host": "chat.example.test"},
+	}))
+	if err != nil || res.Status != domain.StatusUp {
+		t.Fatalf("Check = %s (%s), %v; want up", res.Status, res.Message, err)
+	}
+	if h := <-got; h != "chat.example.test" {
+		t.Fatalf("server saw Host %q, want the configured one", h)
+	}
+}
