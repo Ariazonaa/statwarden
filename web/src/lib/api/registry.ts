@@ -1272,6 +1272,13 @@ export function configToForm(
 }
 
 /**
+ * What a read answers in place of a secret, whole map or single string. Sent back
+ * unchanged it tells the server to keep the stored value; it only recognises the
+ * plain string, never one wrapped in a list or a map.
+ */
+const REDACTED = '__redacted__';
+
+/**
  * Form state -> wire config, the only place a config is made ready to POST.
  *
  * Besides applying `shape`, this drops three classes of value that the Go
@@ -1301,6 +1308,10 @@ export function configFromForm(
 		}
 		const text = String(raw).trim();
 		if (text === '') continue;
+		if (text === REDACTED) {
+			out[f.key] = REDACTED;
+			continue;
+		}
 
 		switch (f.shape) {
 			case 'stringlist': {

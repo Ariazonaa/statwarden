@@ -44,6 +44,18 @@ describe('configFromForm', () => {
 		expect(out.headers).toEqual({ 'X-Api-Key': 'secret', Accept: 'application/json' });
 	});
 
+	it('hands a masked map back as the placeholder instead of parsing it', () => {
+		// Headers are write-only: a read answers the string "__redacted__" for the
+		// whole map, and the server restores the stored one only when that exact
+		// string comes back. Parsed as a header line it became a header NAMED
+		// __redacted__, and renaming a monitor destroyed its credentials.
+		for (const type of ['http', 'websocket']) {
+			const { fields } = specFor(type);
+			const read = { url: 'https://example.com', headers: '__redacted__' };
+			expect(configFromForm(fields, configToForm(fields, read)).headers, type).toBe('__redacted__');
+		}
+	});
+
 	it('keeps colons inside a header value', () => {
 		const out = configFromForm(specFor('http').fields, {
 			url: 'https://x.test',
