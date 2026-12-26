@@ -140,7 +140,7 @@ func (n *Notifier) Send(ctx context.Context, cfg json.RawMessage, event domain.N
 	client := &http.Client{
 		Transport:     n.client.Transport,
 		Timeout:       n.client.Timeout,
-		CheckRedirect: httpx.StripCredentialsOnRedirect(maxRedirects, names),
+		CheckRedirect: httpx.ResendOnRedirect(httpx.StripCredentialsOnRedirect(maxRedirects, names)),
 	}
 	// Errors name the host only. A webhook URL is frequently its own credential
 	// — a secret path segment, a token in the query — and these messages end

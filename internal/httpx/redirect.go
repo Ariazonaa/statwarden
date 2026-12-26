@@ -126,6 +126,41 @@ func StripCredentialsOnRedirect(maxRedirects int, extra []string) func(*http.Req
 	}
 }
 
+// ResendOnRedirect wraps a CheckRedirect policy so that a POST answered with 301
+// or 302 is repeated as the same POST at the new address.
+//
+// net/http follows those two with a GET that has no body. The new address
+// answers 200 to it, the delivery counts as done and the message is gone — for
+// a server URL written as http:// or without its trailing slash, on every send.
+//
+// Only within the origin: elsewhere the body, which may hold a credential, must
+// not follow. A 303 asks for a GET and gets one.
+func ResendOnRedirect(policy func(*http.Request, []*http.Request) error) func(*http.Request, []*http.Request) error {
+	return func(req *http.Request, via []*http.Request) error {
+		if err := policy(req, via); err != nil {
+			return err
+		}
+		if len(via) == 0 || req.Response == nil {
+			return nil
+		}
+		first, code := via[0], req.Response.StatusCode
+		if (code != http.StatusMovedPermanently && code != http.StatusFound) ||
+			req.Method == first.Method || via[len(via)-1].Method != first.Method ||
+			first.GetBody == nil || LeavesOrigin(first.URL, req.URL) {
+			return nil
+		}
+		body, err := first.GetBody()
+		if err != nil {
+			return err
+		}
+		req.Method, req.Body, req.GetBody, req.ContentLength = first.Method, body, first.GetBody, first.ContentLength
+		if ct := first.Header.Get("Content-Type"); ct != "" {
+			req.Header.Set("Content-Type", ct)
+		}
+		return nil
+	}
+}
+
 // DefaultMaxRedirects bounds a delivery's redirect chain. Generous enough for
 // the ordinary http→https and bare-domain→www hops a self-hosted endpoint sits
 // behind, short enough that a loop is an error rather than a stall.
@@ -160,7 +195,7 @@ func NotifierClient(timeout time.Duration, extra ...string) *http.Client {
 	return &http.Client{
 		Timeout:       timeout,
 		Transport:     transport,
-		CheckRedirect: StripCredentialsOnRedirect(DefaultMaxRedirects, extra),
+		CheckRedirect: ResendOnRedirect(StripCredentialsOnRedirect(DefaultMaxRedirects, extra)),
 	}
 }
 

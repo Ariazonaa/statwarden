@@ -25,6 +25,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/Ariazonaa/statwarden/internal/httpx"
 	"github.com/Ariazonaa/statwarden/internal/notify/redact"
 	"github.com/Ariazonaa/statwarden/internal/safego"
 )
@@ -74,7 +75,8 @@ type Options struct {
 	// Secret yields the HMAC signing secret, re-read per delivery. Nil or an
 	// empty secret sends unsigned; see SignatureHeader.
 	Secret SecretProvider
-	// Client sends the requests; defaults to a plain http.Client.
+	// Client sends the requests; defaults to one that repeats the POST when the
+	// target redirects within its origin.
 	Client *http.Client
 	// Timeout bounds one POST.
 	Timeout time.Duration
@@ -119,7 +121,8 @@ type Queue[T any] struct {
 // New builds a Queue.
 func New[T any](o Options) *Queue[T] {
 	if o.Client == nil {
-		o.Client = &http.Client{}
+		o.Client = &http.Client{CheckRedirect: httpx.ResendOnRedirect(
+			httpx.StripCredentialsOnRedirect(httpx.DefaultMaxRedirects, nil))}
 	}
 	if o.Timeout <= 0 {
 		o.Timeout = DefaultTimeout
