@@ -62,3 +62,13 @@ func TestPortableConnString(t *testing.T) {
 		})
 	}
 }
+
+// libpq decodes %20 but takes a "+" literally, so a query that had to be
+// re-encoded must not come back with form-style spaces: pg_dump then sent
+// "-c+statement_timeout=0" to the server, which refuses the connection.
+func TestPortableConnStringKeepsSpacesReadableForLibpq(t *testing.T) {
+	got := PortableConnString("postgres://u@db.example.test/app?options=-c%20statement_timeout%3D0&pool_max_conns=5")
+	if want := "postgres://u@db.example.test/app?options=-c%20statement_timeout%3D0"; got != want {
+		t.Fatalf("PortableConnString = %q, want %q", got, want)
+	}
+}
