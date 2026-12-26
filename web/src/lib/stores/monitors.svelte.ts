@@ -33,6 +33,8 @@ class MonitorsStore {
 	#offTopic: (() => void) | undefined;
 	#offReconnect: (() => void) | undefined;
 	#mounts = 0;
+	/** When the list was last fetched; undefined until the first load. */
+	#loadedAt: number | undefined;
 
 	get byStatus(): Record<MonitorStatus, number> {
 		const counts: Record<MonitorStatus, number> = {
@@ -59,6 +61,7 @@ class MonitorsStore {
 		try {
 			this.items = await api.listMonitors();
 			this.loaded = true;
+			this.#loadedAt = Date.now();
 		} catch (e) {
 			this.error = problemMessage(e) ?? t('monitor.listLoadError');
 		}
@@ -84,6 +87,11 @@ class MonitorsStore {
 			// missed while offline, so a state_change dropped mid-outage would
 			// stick forever. Reload the list from REST to resync.
 			this.#offReconnect = ws.onReconnect(() => this.load(true));
+			// Nobody listened since the list was fetched, or since the last visit
+			// to the monitor area, so those frames are lost in the same way. The
+			// few seconds are for the first open, where the app shell has only
+			// just loaded the list.
+			if (this.#loadedAt !== undefined && Date.now() - this.#loadedAt > 5000) this.load(true);
 		}
 		return () => {
 			this.#mounts -= 1;

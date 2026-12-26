@@ -134,4 +134,22 @@ describe('monitors live reconciliation', () => {
 		expect(spy).toHaveBeenCalledTimes(1);
 		stop();
 	});
+
+	it('refetches when it starts listening again after a gap', async () => {
+		// Leaving the monitor area drops the topic, so every frame until the next
+		// visit is lost, and no reconnect ever happens to repair it.
+		const spy = vi.spyOn(api, 'listMonitors').mockResolvedValue([seedMonitor()]);
+		await monitors.load();
+		const stop = monitors.activate();
+		expect(spy).toHaveBeenCalledTimes(1);
+		stop();
+
+		vi.advanceTimersByTime(60_000);
+		spy.mockResolvedValue([{ ...seedMonitor(), status: 'down' }]);
+		const stopAgain = monitors.activate();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(spy).toHaveBeenCalledTimes(2);
+		expect(monitors.get('1').status).toBe('down');
+		stopAgain();
+	});
 });
