@@ -81,10 +81,15 @@
 		fEnabled = n.enabled;
 		// Unpack arrays/objects into the text their widgets hold; save() packs
 		// them back with configFromForm.
-		fConfig = configToForm(
-			notificationTypeSpecs.find((s) => s.type === n.type)?.fields ?? [],
-			n.config
-		);
+		const fields = notificationTypeSpecs.find((s) => s.type === n.type)?.fields ?? [];
+		const form = configToForm(fields, n.config);
+		// ConfigFields fills these in as soon as it renders. Done here first, so
+		// they are part of what "untouched" is measured against: a port nobody
+		// typed made every rename look like a new, incomplete configuration.
+		for (const f of fields) {
+			if (form[f.key] === undefined && f.default !== undefined) form[f.key] = f.default;
+		}
+		fConfig = form;
 		initialConfigJson = JSON.stringify($state.snapshot(fConfig));
 		editorOpen = true;
 	}
