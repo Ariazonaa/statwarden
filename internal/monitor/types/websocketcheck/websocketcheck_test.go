@@ -1,11 +1,14 @@
 package websocketcheck
 
 import (
+	"bufio"
 	"context"
 	"crypto/sha1"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -321,5 +324,49 @@ func TestHostHeaderIsHonoured(t *testing.T) {
 	}
 	if h := <-got; h != "chat.example.test" {
 		t.Fatalf("server saw Host %q, want the configured one", h)
+	}
+}
+
+// bannerServer reads one request per connection and answers it verbatim.
+func bannerServer(t *testing.T, answer string) string {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			r := bufio.NewReader(conn)
+			for {
+				if line, err := r.ReadString('\n'); err != nil || line == "\r\n" {
+					break
+				}
+			}
+			_, _ = io.WriteString(conn, answer)
+			_ = conn.Close()
+		}
+	}()
+	return ln.Addr().String()
+}
+
+// Go quotes the line it could not parse. Pointed at a service that is not HTTP,
+// the check would hand the first line of its banner to every reader.
+func TestANonHTTPAnswerIsNotEchoed(t *testing.T) {
+	addr := bannerServer(t, "SSH-2.0-internal-banner\r\n")
+	var ch Checker
+	res, err := ch.Check(context.Background(), mustCfg(t, Config{URL: "ws://" + addr}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Status != domain.StatusDown || !strings.Contains(res.Message, "malformed HTTP response") {
+		t.Fatalf("Check = %s (%s), want down saying why", res.Status, res.Message)
+	}
+	if strings.Contains(res.Message, "internal-banner") {
+		t.Fatalf("message echoes the server: %q", res.Message)
 	}
 }

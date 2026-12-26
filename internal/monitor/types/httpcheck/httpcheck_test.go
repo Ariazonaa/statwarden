@@ -959,3 +959,53 @@ func TestTheStatusLineReasonPhraseNeverReachesTheMessage(t *testing.T) {
 		t.Errorf("the message dropped the status code: %q", res.Message)
 	}
 }
+
+// bannerServer reads one request per connection and answers it verbatim.
+func bannerServer(t *testing.T, answer string) string {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			r := bufio.NewReader(conn)
+			for {
+				if line, err := r.ReadString('\n'); err != nil || line == "\r\n" {
+					break
+				}
+			}
+			_, _ = io.WriteString(conn, answer)
+			_ = conn.Close()
+		}
+	}()
+	return ln.Addr().String()
+}
+
+// Go's client quotes the line it could not parse. Pointed at a service that is
+// not HTTP, the check handed the first line of its banner to every reader of
+// the heartbeat, and a broken HTTP answer whichever line broke it.
+func TestAnUnparseableAnswerIsNotEchoed(t *testing.T) {
+	for _, tt := range []struct{ answer, want string }{
+		{"SSH-2.0-internal-banner\r\n", "malformed HTTP response"},
+		{"HTTP/1.1 internal-banner x\r\n\r\n", "malformed HTTP status code"},
+		{"HTTP/1.1 200 OK\r\ninternal-banner\r\n\r\n", "malformed MIME header"},
+		{"HTTP/1.1 200 OK\r\nContent-Length: internal-banner\r\n\r\n", "bad Content-Length"},
+		{"HTTP/1.1 200 OK\r\nTransfer-Encoding: internal-banner\r\n\r\n", "unsupported transfer encoding"},
+		{"HTTP/1.1 302 Found\r\nLocation: http://[internal-banner\r\n\r\n", "failed to parse Location header"},
+	} {
+		addr := bannerServer(t, tt.answer)
+		res := runCheck(t, &Checker{}, mustCfg(t, Config{URL: "http://" + addr}))
+		if res.Status != domain.StatusDown || !strings.Contains(res.Message, tt.want) {
+			t.Errorf("%q = %s (%s), want down saying %q", tt.answer, res.Status, res.Message, tt.want)
+		}
+		if strings.Contains(res.Message, "internal-banner") {
+			t.Errorf("message echoes the server: %q", res.Message)
+		}
+	}
+}

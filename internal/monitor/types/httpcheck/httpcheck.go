@@ -101,7 +101,7 @@ func (ch *Checker) Check(ctx context.Context, cfg json.RawMessage) (domain.Check
 		return domain.CheckResult{
 			Status:  domain.StatusDown,
 			Latency: latency,
-			Message: err.Error(),
+			Message: httpx.WithoutRemoteText(err),
 		}, nil
 	}
 	defer resp.Body.Close() //nolint:errcheck // nothing useful to do with a close error
@@ -122,7 +122,7 @@ func (ch *Checker) Check(ctx context.Context, cfg json.RawMessage) (domain.Check
 		body, err = io.ReadAll(io.LimitReader(resp.Body, maxBodyBytes+1))
 		if err != nil {
 			result.Status = domain.StatusDown
-			result.Message = fmt.Sprintf("read response body: %v", err)
+			result.Message = "read response body: " + httpx.WithoutRemoteText(err)
 			return result, nil
 		}
 		if int64(len(body)) > maxBodyBytes {
