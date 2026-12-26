@@ -1009,3 +1009,29 @@ func TestAnUnparseableAnswerIsNotEchoed(t *testing.T) {
 		}
 	}
 }
+
+// json_expected compares a number by its literal, as documented. gjson prints a
+// number with a fraction or exponent in its own form, so an expected "1.10" was
+// DOWN against a body that says exactly 1.10.
+func TestAJSONNumberMatchesItsLiteral(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"version":1.10,"count":42,"name":"1.10"}`))
+	}))
+	defer srv.Close()
+	for _, tt := range []struct {
+		path, expected string
+		want           domain.MonitorStatus
+	}{
+		{"version", "1.10", domain.StatusUp},
+		{"version", "1.1", domain.StatusUp}, // gjson's own form keeps working
+		{"version", "1.2", domain.StatusDown},
+		{"count", "42", domain.StatusUp},
+		{"name", "1.10", domain.StatusUp},
+		{"name", `"1.10"`, domain.StatusDown}, // only numbers match raw
+	} {
+		res := runCheck(t, &Checker{}, mustCfg(t, Config{URL: srv.URL, JSONPath: tt.path, JSONExpected: tt.expected}))
+		if res.Status != tt.want {
+			t.Errorf("%s == %s: %s (%s), want %s", tt.path, tt.expected, res.Status, res.Message, tt.want)
+		}
+	}
+}

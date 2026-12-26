@@ -361,7 +361,10 @@ func (c Config) assessJSON(body []byte) string {
 	if !value.Exists() {
 		return fmt.Sprintf("json path %q not found in response", c.JSONPath)
 	}
-	if c.JSONExpected != "" && value.String() != c.JSONExpected {
+	// A number also matches as it is written: String() turns 1.10 into "1.1" and
+	// 1e3 into "1000", while json_expected promises the literal.
+	matches := value.String() == c.JSONExpected || (value.Type == gjson.Number && value.Raw == c.JSONExpected)
+	if c.JSONExpected != "" && !matches {
 		// The OBSERVED value is deliberately not echoed.
 		//
 		// This message becomes the heartbeat's message, which any authenticated
