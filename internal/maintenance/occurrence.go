@@ -42,7 +42,7 @@ func NextOccurrence(w Window, at time.Time) (start, end time.Time, ok bool, err 
 		// running) to a week ahead (every listed weekday recurs within seven
 		// days), oldest first, so the first match is the earliest.
 		for day := -c.lookback; day <= 7; day++ {
-			y, m, d := local.AddDate(0, 0, day).Date()
+			y, m, d := dayOffset(local, day)
 			if !c.weekdays[time.Date(y, m, d, 12, 0, 0, 0, c.loc).Weekday()] {
 				continue
 			}

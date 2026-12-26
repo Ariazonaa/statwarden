@@ -158,7 +158,7 @@ func (c compiled) covers(at time.Time) bool {
 //     wall-clock time one hour earlier than usual and on a spring-forward day
 //     one hour later. Alerts stay suppressed for exactly as long as asked.
 //   - Spring forward, when the local start time does not exist (02:00 on the
-//     Berlin March transition): time.Date normalises the gap forward, so the
+//     Berlin March transition): startOn moves it past the gap, so the
 //     occurrence begins at the instant the clock jumps — 03:00 local — and
 //     still runs for its full duration. It fires; it neither panics nor
 //     silently disappears.
@@ -168,7 +168,7 @@ func (c compiled) covers(at time.Time) bool {
 func (c compiled) coversRecurring(at time.Time) bool {
 	local := at.In(c.loc)
 	for back := 0; back <= c.lookback; back++ {
-		y, m, d := local.AddDate(0, 0, -back).Date()
+		y, m, d := dayOffset(local, -back)
 		// Take the weekday from midday, which no transition can shift
 		// across a date boundary.
 		if !c.weekdays[time.Date(y, m, d, 12, 0, 0, 0, c.loc).Weekday()] {
@@ -182,6 +182,15 @@ func (c compiled) coversRecurring(at time.Time) bool {
 	return false
 }
 
+// dayOffset returns the calendar day n days from local's. It steps from midday:
+// AddDate keeps the time of day, and in a zone that changes its clocks at
+// midnight that time may not exist on the target day, in which case the result
+// falls into the day before and the target day is never examined.
+func dayOffset(local time.Time, n int) (int, time.Month, int) {
+	y, m, d := local.Date()
+	return time.Date(y, m, d+n, 12, 0, 0, 0, local.Location()).Date()
+}
+
 // foldProbes are the DST fold sizes in use worldwide (Lord Howe shifts 30
 // minutes, almost everywhere else 60, a few historical zones 120).
 var foldProbes = [...]time.Duration{2 * time.Hour, time.Hour, 30 * time.Minute}
@@ -191,9 +200,16 @@ var foldProbes = [...]time.Duration{2 * time.Hour, time.Hour, 30 * time.Minute}
 // day has a DST fold and the time therefore happens twice. time.Date alone
 // does not settle this — its documentation says the choice in an ambiguous
 // hour "is not guaranteed" — so the earlier instant is selected explicitly and
-// the behaviour cannot drift with the Go runtime.
+// the behaviour cannot drift with the Go runtime. The same goes for a time that
+// falls into a gap: time.Date may resolve it to before the jump (it does west
+// of UTC), so the missing wall-clock time is added back.
 func (c compiled) startOn(y int, m time.Month, d int) time.Time {
 	start := time.Date(y, m, d, c.hour, c.minute, 0, 0, c.loc)
+	sy, sm, sd := start.Date()
+	wall := time.Date(sy, sm, sd, start.Hour(), start.Minute(), 0, 0, time.UTC)
+	if short := time.Date(y, m, d, c.hour, c.minute, 0, 0, time.UTC).Sub(wall); short > 0 {
+		return start.Add(short)
+	}
 	for _, back := range foldProbes {
 		cand := start.Add(-back)
 		cy, cm, cd := cand.Date()

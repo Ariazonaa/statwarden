@@ -382,3 +382,56 @@ func TestAScopedWindowThatLostItsMonitorsCoversNothing(t *testing.T) {
 		t.Error("a deliberately fleet-wide window stopped covering everything")
 	}
 }
+
+// TestSpringForwardWestOfUTC pins the documented gap behaviour for zones with a
+// negative offset. time.Date resolves a wall clock inside the gap with either
+// offset, and west of UTC it lands an hour BEFORE the jump, so the window
+// opened and closed an hour early and alerts fired during its last hour.
+func TestSpringForwardWestOfUTC(t *testing.T) {
+	w := recurringWindow([]time.Weekday{time.Sunday}, "02:00", 120)
+	w.Timezone = "America/New_York"
+	snap, err := NewSnapshot([]Window{w})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 2026-03-08, 02:00 EST does not exist: the clock jumps to 03:00 EDT at 07:00Z.
+	for _, tc := range []struct {
+		at   time.Time
+		want bool
+	}{
+		{utc(2026, 3, 8, 6, 30), false},
+		{utc(2026, 3, 8, 7, 0), true},
+		{utc(2026, 3, 8, 8, 30), true},
+		{utc(2026, 3, 8, 9, 0), false},
+	} {
+		if got := snap.InMaintenance(1, tc.at); got != tc.want {
+			t.Errorf("InMaintenance(%s) = %v, want %v", tc.at.Format(time.RFC3339), got, tc.want)
+		}
+	}
+}
+
+// TestDayWithoutMidnightIsStillExamined covers zones that change their clocks
+// at midnight. Stepping whole days from 00:30 lands on a midnight that does not
+// exist, which normalised into the day before and skipped the day itself.
+func TestDayWithoutMidnightIsStillExamined(t *testing.T) {
+	// Havana, Sunday 2026-03-08: 00:00 CST jumps to 01:00 CDT (UTC-4).
+	w := recurringWindow([]time.Weekday{time.Sunday}, "23:00", 120)
+	w.Timezone = "America/Havana"
+	start := utc(2026, 3, 9, 3, 0)
+
+	snap, err := NewSnapshot([]Window{w})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Monday 00:30 local, half way through Sunday's occurrence.
+	if !snap.InMaintenance(1, utc(2026, 3, 9, 4, 30)) {
+		t.Error("the occurrence that began on the short day is not in effect after midnight")
+	}
+	// Saturday 00:30 local, looking ahead.
+	for _, at := range []time.Time{utc(2026, 3, 7, 5, 30), utc(2026, 3, 9, 4, 30)} {
+		s, _, ok, err := NextOccurrence(w, at)
+		if err != nil || !ok || !s.Equal(start) {
+			t.Errorf("NextOccurrence(%s) = %v ok=%v err=%v, want %v", at.Format(time.RFC3339), s, ok, err, start)
+		}
+	}
+}
