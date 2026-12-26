@@ -502,13 +502,18 @@
 		}
 	}
 
+	/** The incident whose update is being posted; its button is disabled meanwhile. */
+	let postingFor = $state<string | undefined>(undefined);
+
 	async function postUpdate(inc: Incident) {
+		if (postingFor === inc.id) return;
 		const body = updateBody[inc.id]?.trim();
 		const status = updateStatus[inc.id] ?? inc.status;
 		if (!body) {
 			toast.error(t('statusPages.updateRequired'));
 			return;
 		}
+		postingFor = inc.id;
 		try {
 			const updated = await api.addIncidentUpdate(inc.statusPageId, inc.id, { status, body });
 			incidents = incidents.map((i) => (i.id === updated.id ? updated : i));
@@ -518,6 +523,8 @@
 			);
 		} catch (e) {
 			toast.error(problemMessage(e) ?? t('statusPages.saveError'));
+		} finally {
+			postingFor = undefined;
 		}
 	}
 
@@ -899,7 +906,9 @@
 								placeholder={t('statusPages.updatePlaceholder')}
 								bind:value={updateBody[inc.id]}
 							/>
-							<PillButton size="sm" onclick={() => postUpdate(inc)}>{t('common.post')}</PillButton>
+							<PillButton size="sm" loading={postingFor === inc.id} onclick={() => postUpdate(inc)}>
+								{t('common.post')}
+							</PillButton>
 						</div>
 					{/if}
 
