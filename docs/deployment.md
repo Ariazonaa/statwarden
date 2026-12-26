@@ -526,7 +526,7 @@ Every event the notifier can be handed — a state change, a certificate-expiry
 warning, a maintenance notice — is written to `notification_outbox` before
 anyone is notified. The row is deleted only once the event is genuinely
 finished: delivered to every channel it was meant for, or deliberately not sent
-(the monitor is muted, quiet hours are in force, no channel is assigned). A
+(the monitor is muted or no channel is assigned). A
 provider that failed is not finished, so its row stays and is tried again.
 
 In between, the alert survives a full dispatch queue, a provider outage and a
@@ -539,13 +539,6 @@ what stops the sweeper delivering an event its own process is still holding.
 Delivery is therefore at-least-once, on purpose. A lease that lapses while a
 send is genuinely still running produces a duplicate alert; a duplicate is a
 nuisance and a missing alert is the bug.
-
-One case is not covered: **digest mode**. With `Digest.Interval > 0` alerts are
-batched in memory and the outbox row is cleared when the event joins the batch,
-because keeping it would make the retry re-add the same event to a buffer that
-still holds it and the digest would list the outage twice. A crash between
-buffering and the flush therefore loses that batch. Individual (non-digest)
-delivery has no such gap.
 
 The table is normally empty or nearly so. A backlog that does not drain means
 alerts are not going out, which makes it the one thing worth graphing:

@@ -36,7 +36,7 @@ roles, SSO, a real REST API, an audit trail and SLA reports.
 - **Users, roles, SSO.** Admin / user / viewer, OIDC single sign-on, TOTP two-factor, scoped and expiring API keys.
 - **A documented REST API.** Everything the UI does, under `/api/v1`, described by an OpenAPI 3.1 document that a test keeps in sync with the router.
 - **PostgreSQL.** Hourly and daily roll-ups, p50/p95/p99, uptime over a year without reading a year of raw checks.
-- **Alerting that does not spam.** Retries, recovery checks, flapping damping, escalation, resend, quiet hours, digests, maintenance windows.
+- **Alerting that does not spam.** Retries, recovery checks, flapping damping, escalation, resend, maintenance windows.
 - **Accountability.** Audit log with CSV export and SIEM forwarding, signed outbound webhooks, recycle bin for deleted monitors.
 - **Reports.** SLA reports as CSV and PDF, response-time anomaly detection.
 - **Moving over is one upload.** The Uptime Kuma importer reads a Kuma SQLite database or JSON export.
