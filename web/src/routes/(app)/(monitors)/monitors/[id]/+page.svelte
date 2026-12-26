@@ -310,11 +310,21 @@
 		events = await api.events(id);
 	}
 
+	/**
+	 * Adopts the store's copy after an action, as a COPY. The store and this page
+	 * each apply every heartbeat, on their own topic; sharing one object made both
+	 * append to the same bar, so each check showed up twice.
+	 */
+	function takeFromStore() {
+		const m = monitors.get(id);
+		if (m) monitor = { ...m };
+	}
+
 	async function checkNow() {
 		busy = true;
 		try {
 			await monitors.checkNow(id);
-			monitor = monitors.get(id) ?? monitor;
+			takeFromStore();
 			toast.info(t('monitorDetail.checkTriggered'));
 			await loadChart();
 		} catch (e) {
@@ -328,7 +338,7 @@
 		try {
 			if (monitor?.active) await monitors.pause(id);
 			else await monitors.resume(id);
-			monitor = monitors.get(id) ?? monitor;
+			takeFromStore();
 		} catch (e) {
 			toast.error(problemMessage(e) ?? t('common.error'));
 		} finally {
