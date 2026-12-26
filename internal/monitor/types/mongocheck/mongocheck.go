@@ -6,6 +6,7 @@ package mongocheck
 import (
 	"context"
 	"encoding/json"
+	"net"
 	"time"
 
 	"go.mongodb.org/mongo-driver/mongo"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/Ariazonaa/statwarden/internal/domain"
 	"github.com/Ariazonaa/statwarden/internal/monitor/registry"
+	"github.com/Ariazonaa/statwarden/internal/netguard"
 )
 
 // TypeName is the registry name stored in monitors.type.
@@ -93,7 +95,11 @@ func liveMongo(ctx context.Context, c Config) error {
 	connCtx, cancel := context.WithTimeout(ctx, c.connectTimeout())
 	defer cancel()
 
-	client, err := mongo.Connect(connCtx, options.Client().ApplyURI(c.uri()))
+	// The driver connects to every host of a comma-separated list and to the
+	// replica-set members the server announces, none of which the guard's
+	// pre-flight can see.
+	opts := options.Client().ApplyURI(c.uri()).SetDialer(netguard.Dialer(&net.Dialer{}))
+	client, err := mongo.Connect(connCtx, opts)
 	if err != nil {
 		return err
 	}

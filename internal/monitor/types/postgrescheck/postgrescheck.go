@@ -19,6 +19,7 @@ import (
 
 	"github.com/Ariazonaa/statwarden/internal/domain"
 	"github.com/Ariazonaa/statwarden/internal/monitor/registry"
+	"github.com/Ariazonaa/statwarden/internal/netguard"
 )
 
 // TypeName is the registry name stored in monitors.type.
@@ -135,7 +136,14 @@ func livePostgres(ctx context.Context, c Config) (probeResult, error) {
 	connCtx, cancel := context.WithTimeout(ctx, time.Duration(c.connectTimeout())*time.Second)
 	defer cancel()
 
-	conn, err := pgx.Connect(connCtx, c.dsn())
+	cfg, err := pgx.ParseConfig(c.dsn())
+	if err != nil {
+		return probeResult{}, err
+	}
+	// pgx tries every server of a comma-separated host, which the guard's
+	// pre-flight reads as one name that does not resolve.
+	cfg.DialFunc = netguard.Dialer(&net.Dialer{}).DialContext
+	conn, err := pgx.ConnectConfig(connCtx, cfg)
 	if err != nil {
 		return probeResult{}, err
 	}

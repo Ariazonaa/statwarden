@@ -10,6 +10,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"time"
 
 	"google.golang.org/grpc"
@@ -19,6 +20,7 @@ import (
 
 	"github.com/Ariazonaa/statwarden/internal/domain"
 	"github.com/Ariazonaa/statwarden/internal/monitor/registry"
+	"github.com/Ariazonaa/statwarden/internal/netguard"
 )
 
 // TypeName is the registry name stored in monitors.type.
@@ -121,7 +123,17 @@ func liveCheck(ctx context.Context, c Config) (string, error) {
 		creds = credentials.NewTLS(tlsCfg)
 	}
 
-	conn, err := grpc.NewClient(c.Target, grpc.WithTransportCredentials(creds))
+	opts := []grpc.DialOption{grpc.WithTransportCredentials(creds)}
+	if netguard.Enabled() {
+		// A target may name a resolver ("dns:host:port"), which the pre-flight
+		// takes for a host that does not resolve. Only while the guard is on: a
+		// custom dialer replaces gRPC's own handling of unix targets, which the
+		// guard refuses anyway.
+		opts = append(opts, grpc.WithContextDialer(func(ctx context.Context, addr string) (net.Conn, error) {
+			return netguard.Dialer(&net.Dialer{}).DialContext(ctx, "tcp", addr)
+		}))
+	}
+	conn, err := grpc.NewClient(c.Target, opts...)
 	if err != nil {
 		return "", err
 	}

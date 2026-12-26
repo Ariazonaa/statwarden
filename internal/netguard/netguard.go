@@ -10,7 +10,9 @@
 //
 // Two layers, because neither is enough alone:
 //
-//   - Control is a net.Dialer hook. It sees the address actually being dialled,
+//   - Control is a net.Dialer hook. It is the only layer that sees a target the
+//     configuration does not spell out: a host list, a gRPC resolver prefix, a
+//     replica-set member or a redirect the server names. It sees the address actually being dialled,
 //     after DNS resolution and after every HTTP redirect, so a name that
 //     resolves to 127.0.0.1 or a 302 to the metadata endpoint cannot slip past
 //     it. It only covers the checkers and clients that dial through a
@@ -61,7 +63,8 @@ var (
 // broadcast address. IPv4-mapped and NAT64 forms are judged by the IPv4
 // address they carry, so ::ffff:127.0.0.1 is loopback like 127.0.0.1.
 func Blocked(a netip.Addr) bool {
-	a = a.Unmap()
+	// Without the zone: Prefix.Contains is false for any address that has one.
+	a = a.Unmap().WithZone("")
 	if a.Is6() && nat64.Contains(a) {
 		b := a.As16()
 		a = netip.AddrFrom4([4]byte{b[12], b[13], b[14], b[15]})

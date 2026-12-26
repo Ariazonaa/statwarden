@@ -19,6 +19,7 @@ import (
 
 	"github.com/Ariazonaa/statwarden/internal/domain"
 	"github.com/Ariazonaa/statwarden/internal/monitor/registry"
+	"github.com/Ariazonaa/statwarden/internal/netguard"
 )
 
 // TypeName is the registry name stored in monitors.type.
@@ -145,12 +146,15 @@ func liveInspect(ctx context.Context, c Config) (containerState, error) {
 		return containerState{}, err
 	}
 
-	httpTransport := &http.Transport{}
+	// The guard's hook judges what is really connected to: the default socket of
+	// a config that names no endpoint, and every redirect of a TCP endpoint. The
+	// pre-flight sees neither.
+	dialer := netguard.Dialer(&net.Dialer{})
+	httpTransport := &http.Transport{DialContext: dialer.DialContext}
 	if tr.unix {
 		socket := tr.unixPath
 		httpTransport.DialContext = func(ctx context.Context, _, _ string) (net.Conn, error) {
-			var d net.Dialer
-			return d.DialContext(ctx, "unix", socket)
+			return dialer.DialContext(ctx, "unix", socket)
 		}
 	}
 	if tr.scheme == "https" {
