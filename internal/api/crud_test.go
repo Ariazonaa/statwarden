@@ -359,6 +359,34 @@ func TestMonitorStatsSummariseHeartbeats(t *testing.T) {
 	}
 }
 
+// TestMemStoreSparklineSkipsBeatsWithoutLatency is the MemStore side of
+// TestMonitorStatsSparklineIsCappedAndOldestFirst: a beat without a latency must
+// not use up one of the sparkline's slots.
+func TestMemStoreSparklineSkipsBeatsWithoutLatency(t *testing.T) {
+	store := NewMemStore()
+	now := time.Now()
+	const extra = 15
+	for i := range sparklinePoints + extra {
+		hb := HeartbeatView{MonitorID: 1, CheckedAt: now.Add(time.Duration(i-100) * time.Minute), Status: "down"}
+		if i%10 != 3 {
+			lat := 1000 + i
+			hb.Status, hb.LatencyMs = "up", &lat
+		}
+		store.AddHeartbeat(hb)
+	}
+	stats, err := store.MonitorStats(context.Background(), []int64{1}, now, StatsList)
+	if err != nil {
+		t.Fatal(err)
+	}
+	spark := stats[1].Sparkline
+	if len(spark) != sparklinePoints {
+		t.Fatalf("sparkline has %d points, want %d", len(spark), sparklinePoints)
+	}
+	if want := 1000 + sparklinePoints + extra - 1; spark[len(spark)-1] != want {
+		t.Fatalf("newest point = %d, want %d", spark[len(spark)-1], want)
+	}
+}
+
 // TestMonitorStatsWithoutHeartbeatsAreNull guards the "no data" case: a fresh
 // monitor must report null uptime, not a misleading 0%.
 func TestMonitorStatsWithoutHeartbeatsAreNull(t *testing.T) {
