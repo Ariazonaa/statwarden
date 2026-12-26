@@ -239,3 +239,24 @@ func TestCheckHonoursContextCancel(t *testing.T) {
 		t.Fatalf("Check returned %s after its context was cancelled, want promptly", d)
 	}
 }
+
+// An OpaqueFloat or OpaqueDouble (load averages, temperatures) is not an
+// integer. It was rendered through gosnmp.ToBigInt, which answers 0 for every
+// type it does not know: the reading was shown as 0, and an expected value of
+// "0" passed whatever the device said.
+func TestFloatReadingsAreNotReportedAsZero(t *testing.T) {
+	for _, p := range []gosnmp.SnmpPDU{pdu(float32(1.5), gosnmp.OpaqueFloat), pdu(float64(1.5), gosnmp.OpaqueDouble)} {
+		status, msg, _ := assess(Config{OID: ".1.3", ExpectedValue: "0"}, p)
+		if status != domain.StatusDown {
+			t.Errorf("%T 1.5 against expected 0 = %s (%s), want down", p.Value, status, msg)
+		}
+		status, msg, _ = assess(Config{OID: ".1.3", ExpectedValue: "1.5"}, p)
+		if status != domain.StatusUp {
+			t.Errorf("%T 1.5 against expected 1.5 = %s (%s), want up", p.Value, status, msg)
+		}
+	}
+	// The shortest form of the value the device sent, not of its float64 widening.
+	if got := pduString(pdu(float32(0.1), gosnmp.OpaqueFloat)); got != "0.1" {
+		t.Errorf("float32 0.1 = %q, want 0.1", got)
+	}
+}

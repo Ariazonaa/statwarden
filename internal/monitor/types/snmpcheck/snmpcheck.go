@@ -177,6 +177,12 @@ func pduString(pdu gosnmp.SnmpPDU) string {
 		return v
 	case nil:
 		return ""
+	// Before the default: ToBigInt answers 0, not nil, for a type it does not
+	// know, so a load average of 1.5 read as "0" and matched an expected "0".
+	case float32:
+		return strconv.FormatFloat(float64(v), 'g', -1, 32)
+	case float64:
+		return strconv.FormatFloat(v, 'g', -1, 64)
 	default:
 		if bi := gosnmp.ToBigInt(pdu.Value); bi != nil {
 			return bi.String()
