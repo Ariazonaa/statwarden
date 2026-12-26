@@ -14,7 +14,11 @@ import (
 // HttpOnly session cookie and the readable double-submit CSRF cookie, and
 // returns the CSRF token (also echoed in the login response body so SPAs can
 // seed their header immediately).
-func (s *server) issueSession(w http.ResponseWriter, r *http.Request, userID int64) (string, error) {
+//
+// verifiedHash is the password hash the login was checked against; the session
+// is then created only while the account still carries it (ErrPasswordChanged
+// otherwise). It is empty for a sign-in that involved no password.
+func (s *server) issueSession(w http.ResponseWriter, r *http.Request, userID int64, verifiedHash string) (string, error) {
 	token, err := auth.NewToken()
 	if err != nil {
 		return "", err
@@ -36,7 +40,12 @@ func (s *server) issueSession(w http.ResponseWriter, r *http.Request, userID int
 		IP:         clientIP(r),
 		UserAgent:  r.UserAgent(),
 	}
-	if err := s.store.CreateSession(r.Context(), sess); err != nil {
+	if verifiedHash == "" {
+		err = s.store.CreateSession(r.Context(), sess)
+	} else {
+		err = s.store.CreateVerifiedSession(r.Context(), sess, verifiedHash)
+	}
+	if err != nil {
 		return "", err
 	}
 	http.SetCookie(w, s.authCookie(sessionCookie, token, true, ttl))

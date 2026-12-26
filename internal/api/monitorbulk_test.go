@@ -382,6 +382,7 @@ func TestBulkRequestValidation(t *testing.T) {
 	a := h.createMonitor(admin, monitorRequest{Name: "a", Type: "fake", Interval: 30})
 	missing := int64(9999)
 	zero := 0
+	huge := 3_000_000_000 // past int4
 
 	cases := []struct {
 		name string
@@ -396,6 +397,10 @@ func TestBulkRequestValidation(t *testing.T) {
 		{"notify with unknown notification", bulkMonitorRequest{Action: bulkActionNotify, MonitorIDs: []int64{a.ID}, NotificationIDs: []int64{missing}}},
 		{"schedule with zero interval", bulkMonitorRequest{Action: bulkActionSchedule, MonitorIDs: []int64{a.ID}, IntervalSeconds: 0}},
 		{"schedule with zero timeout", bulkMonitorRequest{Action: bulkActionSchedule, MonitorIDs: []int64{a.ID}, IntervalSeconds: 60, TimeoutSeconds: &zero}},
+		{"schedule with an interval past the column", bulkMonitorRequest{Action: bulkActionSchedule, MonitorIDs: []int64{a.ID}, IntervalSeconds: huge}},
+		{"schedule with a timeout past the column", bulkMonitorRequest{Action: bulkActionSchedule, MonitorIDs: []int64{a.ID}, IntervalSeconds: 60, TimeoutSeconds: &huge}},
+		{"schedule with retries past the column", bulkMonitorRequest{Action: bulkActionSchedule, MonitorIDs: []int64{a.ID}, IntervalSeconds: 60, MaxRetries: &huge}},
+		{"schedule with a retry interval past the column", bulkMonitorRequest{Action: bulkActionSchedule, MonitorIDs: []int64{a.ID}, IntervalSeconds: 60, RetryIntervalSeconds: &huge}},
 		{"invalid id", bulkMonitorRequest{Action: bulkActionPause, MonitorIDs: []int64{0}}},
 	}
 	for _, c := range cases {

@@ -47,9 +47,10 @@ func (s *server) pagePasswordGuard() *passwordGuard {
 	return g
 }
 
-// pagePasswordKey is the lockout bucket for one page and one client address.
+// pagePasswordKey is the lockout bucket for one page and one client address, as
+// rateLimitAddr groups it.
 func pagePasswordKey(slug, ip string) string {
-	return slug + "|" + ip
+	return slug + "|" + rateLimitAddr(ip)
 }
 
 // lockoutRetryAfter renders the Retry-After for a locked bucket. The lockout

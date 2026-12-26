@@ -209,9 +209,11 @@ func (s *server) handleUpdateMaintenance(w http.ResponseWriter, r *http.Request)
 	// covers-nothing window into a fleet-wide one on a title edit. Widening is
 	// still possible — it just has to be asked for.
 	if req.AppliesToAll == nil {
-		if existing, err := s.store.GetMaintenance(r.Context(), id); err == nil {
-			win.AppliesToAll = existing.AppliesToAll
+		existing, err := s.store.GetMaintenance(r.Context(), id)
+		if storeError(w, err) {
+			return
 		}
+		win.AppliesToAll = existing.AppliesToAll
 	}
 	if err := validateMaintenance(win); err != nil {
 		writeProblemDetail(w, http.StatusBadRequest, err.Error())

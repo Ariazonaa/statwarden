@@ -223,6 +223,15 @@ func (h *Hub) subscribe(c *client, topic string) string {
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	// A client can be torn down while its readPump is still in here, during the
+	// page check above for one. close signals c.done before it unregisters, so an
+	// open c.done under h.mu means unregister is yet to run and will sweep this
+	// topic too; past it nothing would ever remove the client again.
+	select {
+	case <-c.done:
+		return "connection closed"
+	default:
+	}
 	// c.subs is read and written only under h.mu (here, unsubscribe and
 	// unregister), so the cap is checked against the same state it guards.
 	// Re-subscribing to a topic already held is idempotent and must not be

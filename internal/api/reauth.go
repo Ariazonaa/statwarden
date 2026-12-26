@@ -23,6 +23,9 @@ type stepUp struct {
 // merely the holder of a session cookie, and writes the failure response
 // itself. A false return means the handler must stop.
 //
+// verifiedHash is the password hash the check was made against, for a write that
+// must not land once the password has been replaced (see ErrPasswordChanged).
+//
 // A session plus CSRF token used to be enough to mint an admin API key, enrol a
 // new authenticator or attach a new single sign-on identity. Each of those
 // converts a borrowed session — an unlocked laptop, an XSS, a stolen cookie —
@@ -41,30 +44,34 @@ type stepUp struct {
 // that gap means bouncing the caller back through the identity provider, which
 // is a different piece of work; skipping it silently would be worse than
 // saying so.
-func (s *server) reauthenticate(w http.ResponseWriter, r *http.Request, su stepUp) bool {
+func (s *server) reauthenticate(w http.ResponseWriter, r *http.Request, su stepUp) (verifiedHash string, ok bool) {
 	p := principalFrom(r)
 	creds, err := s.credentialsByID(r.Context(), p.userID)
 	if storeError(w, err) {
-		return false
+		return "", false
 	}
 
 	if creds.PasswordHash == "" && !creds.TOTPEnabled {
 		s.audit(r.Context(), &p.userID, "user.reauth_skipped_no_local_factor",
 			"user", &p.userID, clientIP(r), nil)
-		return true
+		return creds.PasswordHash, true
 	}
 
 	if s.reauthLocked(w, p.userID) {
-		return false
+		return "", false
 	}
 
 	if creds.PasswordHash != "" {
-		if ok, _ := auth.VerifyPassword(su.Password, creds.PasswordHash); !ok {
+		ok, _ := auth.VerifyPassword(su.Password, creds.PasswordHash)
+		if s.reauthLocked(w, p.userID) { // spent while the hash ran, see reauthLocked
+			return "", false
+		}
+		if !ok {
 			s.reauthFailed(r, p.userID)
 			s.audit(r.Context(), &p.userID, "user.reauth_failed", "user", &p.userID, clientIP(r),
 				map[string]any{"factor": "password"})
 			writeProblemDetail(w, http.StatusForbidden, "password is incorrect")
-			return false
+			return "", false
 		}
 	}
 
@@ -74,11 +81,11 @@ func (s *server) reauthenticate(w http.ResponseWriter, r *http.Request, su stepU
 			s.audit(r.Context(), &p.userID, "user.reauth_failed", "user", &p.userID, clientIP(r),
 				map[string]any{"factor": "totp"})
 			writeProblemDetail(w, http.StatusForbidden, "two-factor code did not verify")
-			return false
+			return "", false
 		}
 	}
 	s.reauthSucceeded(p.userID)
-	return true
+	return creds.PasswordHash, true
 }
 
 // Every check that makes a signed-in caller re-prove a factor — the step-up
@@ -101,6 +108,10 @@ func reauthKey(userID int64) string {
 // reauthLocked answers 429 and returns true while the account's budget is spent.
 // It runs before any factor is checked, so a locked bucket cannot be probed
 // with the right answer either.
+//
+// It runs again once the password hash is done. The hash is slow and waits for a
+// slot, so requests sent at once all pass the first look before any of them has
+// failed; the second one is what makes them share the budget.
 func (s *server) reauthLocked(w http.ResponseWriter, userID int64) bool {
 	if !s.lockout.locked(reauthKey(userID)) {
 		return false
@@ -119,6 +130,16 @@ func (s *server) reauthFailed(r *http.Request, userID int64) {
 // reauthSucceeded clears the budget once the owner has proven the factor.
 func (s *server) reauthSucceeded(userID int64) {
 	s.lockout.reset(reauthKey(userID))
+}
+
+// passwordProven clears the budget after a check that asked for the password
+// alone. On an account with 2FA that is only half the proof, and the budget is
+// also what bounds guessing the other half: clearing it here let someone who
+// had the password reset the count between guesses at the code.
+func (s *server) passwordProven(creds Credentials) {
+	if !creds.TOTPEnabled {
+		s.reauthSucceeded(creds.ID)
+	}
 }
 
 // consumeSecondFactor accepts a current authenticator code or an unused backup

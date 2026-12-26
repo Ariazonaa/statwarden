@@ -105,7 +105,7 @@ func (s *server) handleSetup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.audit(r.Context(), &u.ID, "user.setup", "user", &u.ID, clientIP(r), map[string]string{"email": u.Email})
-	if _, err := s.issueSession(w, r, u.ID); err != nil {
+	if _, err := s.issueSession(w, r, u.ID, hash); err != nil {
 		writeProblemDetail(w, http.StatusInternalServerError, "create session")
 		return
 	}
@@ -176,7 +176,13 @@ func (s *server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.lockout.reset(lockKey)
-	csrfToken, err := s.issueSession(w, r, creds.ID)
+	csrfToken, err := s.issueSession(w, r, creds.ID, creds.PasswordHash)
+	if errors.Is(err, ErrPasswordChanged) {
+		// Changed or reset while the check above ran. That ended every session of
+		// the account, and this login still rests on the old password.
+		writeProblemDetail(w, http.StatusUnauthorized, "invalid credentials")
+		return
+	}
 	if err != nil {
 		writeProblemDetail(w, http.StatusInternalServerError, "create session")
 		return
@@ -324,12 +330,16 @@ func (s *server) handleChangePassword(w http.ResponseWriter, r *http.Request) {
 	if s.reauthLocked(w, p.userID) {
 		return
 	}
-	if ok, _ := auth.VerifyPassword(req.CurrentPassword, creds.PasswordHash); !ok {
+	ok, _ := auth.VerifyPassword(req.CurrentPassword, creds.PasswordHash)
+	if s.reauthLocked(w, p.userID) { // spent while the hash ran, see reauthLocked
+		return
+	}
+	if !ok {
 		s.reauthFailed(r, p.userID)
 		writeProblemDetail(w, http.StatusForbidden, "current password is incorrect")
 		return
 	}
-	s.reauthSucceeded(p.userID)
+	s.passwordProven(creds)
 	if err := validatePassword(req.NewPassword); err != nil {
 		writeProblemDetail(w, http.StatusBadRequest, err.Error())
 		return
@@ -347,7 +357,7 @@ func (s *server) handleChangePassword(w http.ResponseWriter, r *http.Request) {
 	// told the other sessions are gone; when the delete failed and its error was
 	// dropped, they were told something untrue at precisely the moment it
 	// mattered. A failure is now a failure, and nothing is half-applied.
-	if err := s.store.ChangePassword(r.Context(), p.userID, hash, p.sessionID); storeError(w, err) {
+	if err := s.store.ChangeVerifiedPassword(r.Context(), p.userID, creds.PasswordHash, hash, p.sessionID); storeError(w, err) {
 		return
 	}
 	s.audit(r.Context(), &p.userID, "user.password_change", "user", &p.userID, clientIP(r), nil)
@@ -407,21 +417,21 @@ func (s *server) handleChangeEmail(w http.ResponseWriter, r *http.Request) {
 	if s.reauthLocked(w, p.userID) {
 		return
 	}
-	if ok, _ := auth.VerifyPassword(req.CurrentPassword, creds.PasswordHash); !ok {
+	ok, _ := auth.VerifyPassword(req.CurrentPassword, creds.PasswordHash)
+	if s.reauthLocked(w, p.userID) { // spent while the hash ran, see reauthLocked
+		return
+	}
+	if !ok {
 		s.reauthFailed(r, p.userID)
 		writeProblemDetail(w, http.StatusForbidden, "current password is incorrect")
 		return
 	}
-	s.reauthSucceeded(p.userID)
+	s.passwordProven(creds)
 	if err := validateEmail(req.Email); err != nil {
 		writeProblemDetail(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	u, err := s.store.GetUserByID(r.Context(), p.userID)
-	if storeError(w, err) {
-		return
-	}
-	updated, err := s.store.UpdateUser(r.Context(), p.userID, strings.TrimSpace(req.Email), u.Username, u.DisplayName, string(u.Role), u.IsActive)
+	updated, err := s.store.ChangeVerifiedEmail(r.Context(), p.userID, creds.PasswordHash, strings.TrimSpace(req.Email))
 	if storeError(w, err) {
 		return
 	}

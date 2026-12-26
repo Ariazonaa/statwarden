@@ -171,11 +171,16 @@ func (s *server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 		writeProblemDetail(w, http.StatusInternalServerError, "store does not support admin guards")
 		return
 	}
+	// Read first so the avatar file can be removed once the row is gone.
+	target, getErr := s.store.GetUserByID(r.Context(), id)
 	if err := guard.DeleteUserGuarded(r.Context(), id); errors.Is(err, ErrLastAdmin) {
 		writeProblemDetail(w, http.StatusConflict, "at least one active administrator must remain")
 		return
 	} else if storeError(w, err) {
 		return
+	}
+	if getErr == nil && s.avatars != nil && target.AvatarPath != "" {
+		_ = s.avatars.Remove(target.AvatarPath) // best-effort, mirrors s.audit
 	}
 	s.audit(r.Context(), &p.userID, "user.delete", "user", &id, clientIP(r), nil)
 	w.WriteHeader(http.StatusNoContent)
