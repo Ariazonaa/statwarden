@@ -4,8 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
+
+	probing "github.com/prometheus-community/pro-bing"
 
 	"github.com/Ariazonaa/statwarden/internal/domain"
 	"github.com/Ariazonaa/statwarden/internal/monitor/registry"
@@ -140,5 +143,56 @@ func TestRunPingResolvesUnderTheContext(t *testing.T) {
 	_, err := runPing(ctx, Config{Host: "host.example.test"})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("runPing with a cancelled context = %v, want context.Canceled", err)
+	}
+}
+
+// lossyPinger behaves like a pro-bing run that lost a packet: it never returns
+// early and is ended by the context's deadline.
+type lossyPinger struct{ sent, recv int }
+
+func (p lossyPinger) RunWithContext(ctx context.Context) error {
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+func (p lossyPinger) Statistics() *probing.Statistics {
+	return &probing.Statistics{
+		PacketsSent: p.sent,
+		PacketsRecv: p.recv,
+		PacketLoss:  float64(p.sent-p.recv) / float64(p.sent) * 100,
+		AvgRtt:      12 * time.Millisecond,
+	}
+}
+
+// One lost packet keeps pro-bing running until its time is up, and the context
+// ends at the same instant. The run then reported "context deadline exceeded",
+// so a single lost packet was DOWN whatever the loss threshold said.
+func TestALostPacketIsJudgedByTheThresholdNotByTheDeadline(t *testing.T) {
+	check := func(p pingRunner, threshold float64) domain.CheckResult {
+		t.Helper()
+		ch := Checker{run: func(ctx context.Context, _ Config) (stats, error) { return collect(ctx, p) }}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
+		defer cancel()
+		cfg, err := json.Marshal(Config{Host: "host.example.test", PacketLossThresholdPercent: threshold})
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := ch.Check(ctx, cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	if res := check(lossyPinger{sent: 4, recv: 3}, 0); res.Status != domain.StatusUp {
+		t.Errorf("25%% loss below the default threshold = %s (%s), want up", res.Status, res.Message)
+	}
+	if res := check(lossyPinger{sent: 4, recv: 3}, 20); res.Status != domain.StatusDown || !strings.Contains(res.Message, "packet loss") {
+		t.Errorf("25%% loss above a 20%% threshold = %s (%s), want down naming the loss", res.Status, res.Message)
+	}
+	if res := check(lossyPinger{sent: 4, recv: 0}, 0); res.Status != domain.StatusDown {
+		t.Errorf("total loss = %s, want down", res.Status)
+	}
+	if res := check(lossyPinger{sent: 0, recv: 0}, 0); res.Status != domain.StatusDown || !strings.Contains(res.Message, "deadline") {
+		t.Errorf("a run that sent nothing = %s (%s), want down naming the deadline", res.Status, res.Message)
 	}
 }
