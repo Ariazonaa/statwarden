@@ -50,7 +50,8 @@ func PortableConnString(databaseURL string) string {
 		if !changed {
 			return databaseURL
 		}
-		u.RawQuery = q.Encode()
+		// %20, not "+": libpq does not decode the form encoding.
+		u.RawQuery = strings.ReplaceAll(q.Encode(), "+", "%20")
 		return u.String()
 	}
 	out := keywordParam.ReplaceAllStringFunc(databaseURL, func(m string) string {

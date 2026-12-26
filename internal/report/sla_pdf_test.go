@@ -90,7 +90,9 @@ func TestClipToWidthIsNotQuadratic(t *testing.T) {
 	if pdf.GetStringWidth(got) > 60 {
 		t.Fatalf("the clipped name is %.1f mm wide, want at most 60", pdf.GetStringWidth(got))
 	}
-	if !strings.HasSuffix(got, "…") {
+	// The name is cp1252 by now, so the ellipsis has to be as well: the UTF-8
+	// bytes would print as "â€¦".
+	if !strings.HasSuffix(got, "\x85") {
 		t.Fatalf("a cut name carries no ellipsis: %q", got)
 	}
 	if short := clipToWidth(pdf, "API", 60); short != "API" {

@@ -311,7 +311,7 @@ func readKumaMonitors(ctx context.Context, db *sql.DB, monTags, monNotifs map[in
 			&pushToken, &acceptedJSON, &ignoreTLS); err != nil {
 			return nil, nil, fmt.Errorf("kuma db import: scan monitor: %w", err)
 		}
-		act := active != 0
+		act := kumaBool(active != 0)
 		km := kumaMonitor{
 			Name:           name,
 			Type:           typ,

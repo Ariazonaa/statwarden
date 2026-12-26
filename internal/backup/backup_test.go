@@ -113,6 +113,23 @@ func TestSplitPasswordKeywordForm(t *testing.T) {
 	}
 }
 
+// A URL may carry the password as a query parameter instead; pgx and libpq
+// both accept it, so it has to stay off the command line just the same.
+func TestSplitPasswordURLParameter(t *testing.T) {
+	for _, raw := range []string{
+		"postgres://sw@db.example.test/app?password=s3cr%40t&sslmode=disable",
+		"postgres:///app?host=db.example.test&password=s3cr%40t&sslmode=disable&user=sw",
+	} {
+		conn, pw := splitPassword(raw)
+		if pw != "s3cr@t" {
+			t.Errorf("%s: password = %q, want the decoded one", raw, pw)
+		}
+		if strings.Contains(conn, "s3cr") || !strings.Contains(conn, "sslmode=disable") {
+			t.Errorf("connection string = %q, want it without the password and with the rest", conn)
+		}
+	}
+}
+
 // TestFirstPassRespectsTheNewestDump pins that a restart does not dump again.
 //
 // The first pass used to run unconditionally at startup, so an instance that

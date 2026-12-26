@@ -2,6 +2,7 @@ package report
 
 import (
 	"context"
+	"sort"
 	"time"
 
 	"github.com/Ariazonaa/statwarden/internal/domain"
@@ -172,7 +173,7 @@ func addUptime(a, b UptimeResult) UptimeResult {
 
 // UptimeSeries computes uptime for a whole ordered list of contiguous buckets
 // with a BOUNDED number of store reads — one rollup query for the series plus
-// one raw query per contiguous run of buckets the rollup job has not written —
+// one raw query per contiguous stretch the rollup job has not written —
 // instead of one query per bucket.
 //
 // The per-bucket alternative is what the public status page used to do, and it
@@ -204,11 +205,16 @@ func (s *Service) UptimeSeries(ctx context.Context, monitorID int64, buckets []R
 	}
 
 	// Fold each rollup into its bucket. Both are ascending, so one pass with an
-	// advancing cursor covers the whole series.
-	covered := make([]bool, len(buckets))
+	// advancing cursor covers the whole series. A rollup of the slot still in
+	// progress is partial, so it is left to the raw read below.
+	openFrom := gran.truncate(s.now())
+	present := make(map[time.Time]bool, len(rollups))
 	cur := 0
 	for _, r := range rollups {
 		at := r.BucketAt.UTC()
+		if !at.Before(openFrom) {
+			break
+		}
 		for cur < len(buckets) && !at.Before(buckets[cur].To) {
 			cur++
 		}
@@ -217,43 +223,44 @@ func (s *Service) UptimeSeries(ctx context.Context, monitorID int64, buckets []R
 		}
 		out[cur].Up += r.Up
 		out[cur].Down += r.Down
-		covered[cur] = true
+		present[at] = true
 	}
 
-	// The bucket in progress is never rolled up yet, and a stretch the rollup job
+	// The slot in progress is never rolled up yet, and a stretch the rollup job
 	// missed has no rows either. Both are answered from raw heartbeats, one query
-	// per contiguous run rather than one per bucket.
-	openFrom := gran.truncate(s.now())
-	needsRaw := func(i int) bool { return !covered[i] || !buckets[i].To.Before(openFrom) }
-	for i := 0; i < len(buckets); i++ {
-		if !needsRaw(i) {
+	// per contiguous run. This goes by rollup slot, not by bucket: a monthly bar
+	// is made of daily rollups, and one missing day says nothing about the others,
+	// whose raw heartbeats retention may already have pruned.
+	step := 24 * time.Hour
+	if gran == Hourly {
+		step = time.Hour
+	}
+	end := buckets[len(buckets)-1].To
+	for at := gran.truncate(buckets[0].From); at.Before(end); at = at.Add(step) {
+		if present[at] {
 			continue
 		}
-		j := i
-		for j+1 < len(buckets) && needsRaw(j+1) {
-			j++
+		from := at
+		for next := at.Add(step); next.Before(end) && !present[next]; next = next.Add(step) {
+			at = next
 		}
-		beats, err := s.store.HeartbeatsInRange(ctx, monitorID, buckets[i].From, buckets[j].To)
+		to := at.Add(step)
+		beats, err := s.store.HeartbeatsInRange(ctx, monitorID, from, to.Add(-time.Nanosecond))
 		if err != nil {
 			return nil, err
 		}
-		for k := i; k <= j; k++ {
-			// Raw supersedes anything a partial rollup contributed, so the open
-			// bucket is never counted twice.
-			out[k].Up, out[k].Down = 0, 0
-			for _, hb := range beats {
-				if hb.CheckedAt.Before(buckets[k].From) || !hb.CheckedAt.Before(buckets[k].To) {
-					continue
-				}
-				switch hb.Status {
-				case domain.StatusUp:
-					out[k].Up++
-				case domain.StatusDown:
-					out[k].Down++
-				}
+		for _, hb := range beats {
+			k := sort.Search(len(buckets), func(i int) bool { return hb.CheckedAt.Before(buckets[i].To) })
+			if k == len(buckets) || hb.CheckedAt.Before(buckets[k].From) {
+				continue
+			}
+			switch hb.Status {
+			case domain.StatusUp:
+				out[k].Up++
+			case domain.StatusDown:
+				out[k].Down++
 			}
 		}
-		i = j
 	}
 
 	for i := range out {
@@ -322,7 +329,7 @@ func (s *Service) Backfill(ctx context.Context, since time.Time) error {
 				continue
 			}
 			for _, b := range []Bucket{Hourly, Daily} {
-				fresh, err := s.withoutShrinkingRollups(ctx, b, m.ID, from, to, Aggregate(m.ID, beats, b))
+				fresh, err := s.withoutShrinkingRollups(ctx, b, m.ID, from, to, closedBuckets(Aggregate(m.ID, beats, b), b, now))
 				if err != nil {
 					return err
 				}
@@ -338,6 +345,17 @@ func (s *Service) Backfill(ctx context.Context, since time.Time) error {
 // backfillChunk is how much raw history Backfill reads per monitor at a time.
 // A whole number of days, so chunks stay aligned to daily buckets.
 const backfillChunk = 7 * 24 * time.Hour
+
+// closedBuckets drops the bucket still in progress at now from rollups, which
+// are ascending. A stored rollup is read as the whole bucket the moment that
+// bucket closes, so a partial one hides every beat after it until the next pass.
+func closedBuckets(rollups []Rollup, b Bucket, now time.Time) []Rollup {
+	open := b.truncate(now)
+	for len(rollups) > 0 && !rollups[len(rollups)-1].BucketAt.Before(open) {
+		rollups = rollups[:len(rollups)-1]
+	}
+	return rollups
+}
 
 // withoutShrinkingRollups drops every recomputed bucket that counts FEWER beats
 // than the rollup already stored for it.
@@ -446,13 +464,15 @@ func (s *Service) CertOverview(ctx context.Context) ([]CertRow, error) {
 
 // RunRollup aggregates the raw heartbeats of the just-completed hour and day
 // into the hourly and daily rollup tables for every monitor. It is safe to run
-// repeatedly (UpsertRollups is idempotent).
+// repeatedly (UpsertRollups is idempotent), and like Backfill it never replaces
+// a rollup with one counting fewer beats: with a retention of one day the
+// pruner removes yesterday's heartbeats while yesterday is still recomputed.
 func (s *Service) RunRollup(ctx context.Context) error {
 	now := s.now()
 	hourFrom := Hourly.truncate(now.Add(-time.Hour))
-	hourTo := hourFrom.Add(time.Hour)
+	hourTo := hourFrom.Add(time.Hour).Add(-time.Nanosecond)
 	dayFrom := Daily.truncate(now.AddDate(0, 0, -1))
-	dayTo := dayFrom.AddDate(0, 0, 1)
+	dayTo := dayFrom.AddDate(0, 0, 1).Add(-time.Nanosecond)
 
 	monitors, err := s.store.ListMonitors(ctx)
 	if err != nil {
@@ -464,13 +484,21 @@ func (s *Service) RunRollup(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		hourly = append(hourly, Aggregate(m.ID, hb, Hourly)...)
+		fresh, err := s.withoutShrinkingRollups(ctx, Hourly, m.ID, hourFrom, hourTo, Aggregate(m.ID, hb, Hourly))
+		if err != nil {
+			return err
+		}
+		hourly = append(hourly, fresh...)
 
 		db, err := s.store.HeartbeatsInRange(ctx, m.ID, dayFrom, dayTo)
 		if err != nil {
 			return err
 		}
-		daily = append(daily, Aggregate(m.ID, db, Daily)...)
+		fresh, err = s.withoutShrinkingRollups(ctx, Daily, m.ID, dayFrom, dayTo, Aggregate(m.ID, db, Daily))
+		if err != nil {
+			return err
+		}
+		daily = append(daily, fresh...)
 	}
 	if err := s.store.UpsertRollups(ctx, Hourly, hourly); err != nil {
 		return err

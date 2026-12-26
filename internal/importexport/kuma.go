@@ -40,7 +40,8 @@ type kumaMonitor struct {
 	Retries  int    `json:"maxretries"`
 	Method   string `json:"method"`
 	Keyword  string `json:"keyword"`
-	Active   *bool  `json:"active"`
+	// Active is the raw SQLite 0/1 in a real export, unlike the other flags.
+	Active *kumaBool `json:"active"`
 	// UpsideDown is Kuma's "upsideDown" invert flag.
 	UpsideDown bool `json:"upsideDown"`
 	// DNS resolve type / record type.
@@ -60,10 +61,29 @@ type kumaMonitor struct {
 	Notifications []string `json:"-"`
 }
 
+// kumaBool is a flag Kuma writes as true/false or as 0/1.
+type kumaBool bool
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (b *kumaBool) UnmarshalJSON(raw []byte) error {
+	switch string(raw) {
+	case "1":
+		*b = true
+		return nil
+	case "0":
+		*b = false
+		return nil
+	}
+	return json.Unmarshal(raw, (*bool)(b))
+}
+
 type kumaNotification struct {
-	Name   string `json:"name"`
-	Type   string `json:"type"`
-	Active *bool  `json:"active"`
+	Name   string    `json:"name"`
+	Type   string    `json:"type"`
+	Active *kumaBool `json:"active"`
+	// Config is the channel's settings as a JSON string. A real export names
+	// the provider only in there, exactly like the database column.
+	Config string `json:"config"`
 }
 
 // monitorTypeMap maps Kuma monitor types to Statwarden registry types. Types not
@@ -178,7 +198,7 @@ func mapKumaMonitorList(list []kumaMonitor) ([]MonitorSpec, []string) {
 			MaxRetries:      km.Retries,
 			RetryInterval:   orDefault(km.Interval, 60),
 			UpsideDown:      km.UpsideDown,
-			Active:          km.Active == nil || *km.Active,
+			Active:          km.Active == nil || bool(*km.Active),
 			Tags:            km.Tags,
 			Notifications:   km.Notifications,
 		}
@@ -257,6 +277,13 @@ func mapKumaNotifications(raw json.RawMessage) ([]NotificationSpec, []string) {
 	var out []NotificationSpec
 	var warnings []string
 	for _, kn := range list {
+		if kn.Type == "" {
+			var cfg struct {
+				Type string `json:"type"`
+			}
+			_ = json.Unmarshal([]byte(kn.Config), &cfg)
+			kn.Type = cfg.Type
+		}
 		utype, ok := notificationTypeMap[kn.Type]
 		if !ok || utype == "" {
 			warnings = append(warnings, fmt.Sprintf("notification %q: unsupported Kuma provider %q, skipped", kn.Name, kn.Type))
@@ -265,7 +292,7 @@ func mapKumaNotifications(raw json.RawMessage) ([]NotificationSpec, []string) {
 		out = append(out, NotificationSpec{
 			Name:     kn.Name,
 			Type:     utype,
-			Active:   kn.Active == nil || *kn.Active,
+			Active:   kn.Active == nil || bool(*kn.Active),
 			Config:   json.RawMessage(`{}`),
 			Unmapped: []string{"config: Kuma stores channel secrets separately; re-enter credentials"},
 		})

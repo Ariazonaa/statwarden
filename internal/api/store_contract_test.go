@@ -1147,6 +1147,38 @@ func runStoreContract(t *testing.T, newFixture func(t *testing.T) storeFixture) 
 			}
 		}
 	})
+
+	// sort_order decides the display order, whatever order the request lists the
+	// groups and monitors in.
+	t.Run("a status page layout reads back in sort order", func(t *testing.T) {
+		f := newFixture(t)
+		first := newMonitor(t, f, "first")
+		second := newMonitor(t, f, "second")
+		page, err := f.Store.CreateStatusPage(ctx, StatusPage{
+			Slug: "order", Title: "Order", Theme: "auto",
+			Groups: []StatusPageGroup{{Name: "B", SortOrder: 2}, {Name: "A", SortOrder: 1}},
+			Monitors: []StatusPageMonitorEntry{
+				{MonitorID: second, SortOrder: 2, ShowUptime: true},
+				{MonitorID: first, SortOrder: 1, ShowUptime: true},
+			},
+		})
+		if err != nil {
+			t.Fatalf("CreateStatusPage: %v", err)
+		}
+		got, err := f.Store.GetStatusPage(ctx, page.ID)
+		if err != nil {
+			t.Fatalf("GetStatusPage: %v", err)
+		}
+		if len(got.Groups) != 2 || got.Groups[0].Name != "A" {
+			t.Errorf("groups = %+v, want A before B", got.Groups)
+		}
+		if len(got.Monitors) != 2 || got.Monitors[0].MonitorID != first {
+			t.Errorf("monitors = %+v, want %d before %d", got.Monitors, first, second)
+		}
+		if len(got.MonitorIDs) != 2 || got.MonitorIDs[0] != first {
+			t.Errorf("monitor ids = %v, want %d first", got.MonitorIDs, first)
+		}
+	})
 }
 
 // TestMemStoreSatisfiesTheStoreContract runs the contract where it can be

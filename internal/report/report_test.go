@@ -634,6 +634,115 @@ func TestBackfillKeepsRollupsWhoseRawBeatsWerePruned(t *testing.T) {
 	}
 }
 
+// TestRunRollupKeepsRollupsWhoseRawBeatsWerePruned is the same corruption
+// through the hourly job. It recomputes the whole of yesterday every hour, and
+// with a retention of one day the pruner eats into yesterday while it does, so
+// the full count was replaced by whatever fragment was left.
+func TestRunRollupKeepsRollupsWhoseRawBeatsWerePruned(t *testing.T) {
+	ctx := context.Background()
+	day := time.Date(2026, 3, 11, 0, 0, 0, 0, time.UTC)
+	full := NewMemStore()
+	pruned := NewMemStore()
+	for _, s := range []*MemStore{full, pruned} {
+		s.AddMonitor(MonitorRef{ID: 1, Name: "web", Type: "http"})
+	}
+	now := day.Add(42 * time.Hour) // the day after, 18:00
+	for i := range 24 {
+		hb := domain.Heartbeat{MonitorID: 1, CheckedAt: day.Add(time.Duration(i) * time.Hour), Status: domain.StatusUp}
+		if i < 6 {
+			hb.Status = domain.StatusDown
+		}
+		full.AddHeartbeat(hb)
+		if !hb.CheckedAt.Before(now.AddDate(0, 0, -1)) {
+			pruned.AddHeartbeat(hb)
+		}
+	}
+	if err := NewService(full, func() time.Time { return day.Add(25 * time.Hour) }).RunRollup(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := pruned.UpsertRollups(ctx, Daily, full.Rollups(Daily)); err != nil {
+		t.Fatal(err)
+	}
+	if err := NewService(pruned, func() time.Time { return now }).RunRollup(ctx); err != nil {
+		t.Fatal(err)
+	}
+	got := pruned.Rollups(Daily)
+	if len(got) != 1 || got[0].Up != 18 || got[0].Down != 6 {
+		t.Fatalf("daily rollup after pruning = %+v, want 18 up / 6 down", got)
+	}
+}
+
+// TestRollupsAreOnlyWrittenForClosedBuckets: a rollup of a bucket still in
+// progress is taken for the whole bucket as soon as it closes, until the next
+// pass rewrites it, so everything after the backfill was missing from the
+// figures for up to an hour.
+func TestRollupsAreOnlyWrittenForClosedBuckets(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 3, 12, 9, 37, 13, 0, time.UTC)
+	store := seedUptimeWeek(now)
+	if err := NewService(store, func() time.Time { return now }).Backfill(ctx, now.AddDate(0, 0, -8)); err != nil {
+		t.Fatal(err)
+	}
+	// An outage for the rest of the day.
+	midnight := Daily.truncate(now).AddDate(0, 0, 1)
+	for at := now; at.Before(midnight); at = at.Add(10 * time.Minute) {
+		store.AddHeartbeat(domain.Heartbeat{MonitorID: 1, CheckedAt: at, Status: domain.StatusDown})
+	}
+	later := midnight.Add(5 * time.Minute) // before the next rollup pass
+	r := Range{From: later.AddDate(0, 0, -5), To: later}
+	got, err := NewService(store, func() time.Time { return later }).Uptime(ctx, 1, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	beats, _ := store.HeartbeatsInRange(ctx, 1, r.From, r.To)
+	if want := Uptime(beats, r.From, r.To); got != want {
+		t.Fatalf("uptime just after midnight = %+v, raw path = %+v", got, want)
+	}
+}
+
+// TestUptimeSeriesMonthlyBarsCombineRollupsAndRaw covers buckets wider than a
+// rollup. The month in progress was answered from raw heartbeats alone, so the
+// days retention had pruned dropped out of its bar although their rollups
+// exist, and one rolled-up day was enough to pass a closed month off as
+// complete.
+func TestUptimeSeriesMonthlyBarsCombineRollupsAndRaw(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 3, 20, 12, 30, 0, 0, time.UTC)
+	month := func(m time.Month) time.Time { return time.Date(2026, m, 1, 0, 0, 0, 0, time.UTC) }
+	inner := NewMemStore()
+	// February: one day rolled up, one the job missed.
+	// March: the 2nd (an outage) is rolled up and pruned, the 19th is rolled up
+	// and still there raw, today is raw only.
+	for _, r := range []Rollup{
+		{MonitorID: 1, BucketAt: month(2).AddDate(0, 0, 9), Up: 10},
+		{MonitorID: 1, BucketAt: month(3).AddDate(0, 0, 1), Down: 10},
+		{MonitorID: 1, BucketAt: month(3).AddDate(0, 0, 18), Up: 1},
+	} {
+		if err := inner.UpsertRollups(ctx, Daily, []Rollup{r}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, hb := range []domain.Heartbeat{
+		{CheckedAt: month(2).AddDate(0, 0, 10), Status: domain.StatusDown},
+		{CheckedAt: month(3).AddDate(0, 0, 18).Add(time.Hour), Status: domain.StatusUp},
+		{CheckedAt: now.Add(-time.Hour), Status: domain.StatusUp},
+	} {
+		hb.MonitorID = 1
+		inner.AddHeartbeat(hb)
+	}
+	svc := NewService(inner, func() time.Time { return now })
+	got, err := svc.UptimeSeries(ctx, 1, []Range{{From: month(2), To: month(3)}, {From: month(3), To: month(4)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].Up != 10 || got[0].Down != 1 {
+		t.Errorf("closed month = %d up / %d down, want 10 / 1", got[0].Up, got[0].Down)
+	}
+	if got[1].Up != 2 || got[1].Down != 10 {
+		t.Errorf("month in progress = %d up / %d down, want 2 / 10", got[1].Up, got[1].Down)
+	}
+}
+
 // rangeRecorder records the span of every raw read.
 type rangeRecorder struct {
 	Store

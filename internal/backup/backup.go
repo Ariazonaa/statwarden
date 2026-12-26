@@ -458,14 +458,31 @@ var keywordPassword = regexp.MustCompile(`(^|\s+)password=('((?:[^'\\]|\\.)*)'|(
 func splitPassword(conn string) (string, string) {
 	if strings.HasPrefix(conn, "postgres://") || strings.HasPrefix(conn, "postgresql://") {
 		u, err := url.Parse(conn)
-		if err != nil || u.User == nil {
+		if err != nil {
 			return conn, ""
 		}
 		pw, ok := u.User.Password()
+		if ok {
+			u.User = url.User(u.User.Username())
+		}
+		// The password may be a query parameter instead, which wins over the
+		// one in front of the host. The other parameters stay byte for byte:
+		// re-encoding would turn %20 into a "+" libpq takes literally.
+		var rest []string
+		for _, pair := range strings.Split(u.RawQuery, "&") {
+			key, value, _ := strings.Cut(pair, "=")
+			if key != "password" {
+				rest = append(rest, pair)
+				continue
+			}
+			if v, err := url.QueryUnescape(value); err == nil { // as pgx reads it
+				pw, ok = v, true
+			}
+		}
 		if !ok {
 			return conn, ""
 		}
-		u.User = url.User(u.User.Username())
+		u.RawQuery = strings.Join(rest, "&")
 		return u.String(), pw
 	}
 	m := keywordPassword.FindStringSubmatch(conn)

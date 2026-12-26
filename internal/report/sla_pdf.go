@@ -321,7 +321,7 @@ func clipToWidth(pdf *fpdf.Fpdf, s string, maxW float64) string {
 	} else if pdf.GetStringWidth(s) <= maxW {
 		return s
 	}
-	const ell = "…"
+	const ell = "\x85" // the ellipsis in cp1252; s is no longer UTF-8 here
 	for len(s) > 0 {
 		s = s[:len(s)-1]
 		if pdf.GetStringWidth(s+ell) <= maxW {

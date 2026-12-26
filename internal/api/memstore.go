@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -1060,16 +1061,14 @@ func (m *MemStore) MonitorStats(_ context.Context, ids []int64, now time.Time, s
 		if scope == StatsDetail {
 			st.Uptime1y = uptimeSince(beats, now.AddDate(-1, 0, 0))
 		}
-		from := len(beats) - sparklinePoints
-		if from < 0 {
-			from = 0
-		}
-		for _, hb := range beats[from:] {
-			if hb.LatencyMs != nil {
-				st.Sparkline = append(st.Sparkline, *hb.LatencyMs)
+		// Like PgStore: the newest beats that CARRY a latency, oldest first.
+		for i := len(beats) - 1; i >= 0 && len(st.Sparkline) < sparklinePoints; i-- {
+			if beats[i].LatencyMs != nil {
+				st.Sparkline = append(st.Sparkline, *beats[i].LatencyMs)
 			}
 		}
-		from = len(beats) - recentBeatPoints
+		slices.Reverse(st.Sparkline)
+		from := len(beats) - recentBeatPoints
 		if from < 0 {
 			from = 0
 		}
@@ -1580,6 +1579,14 @@ func (m *MemStore) applyLayout(pageID int64, p *StatusPage) {
 			entries = append(entries, StatusPageMonitorEntry{MonitorID: mid, SortOrder: i, ShowUptime: true})
 		}
 	}
+	// PgStore reads both back ORDER BY sort_order, id.
+	sort.SliceStable(groups, func(i, j int) bool { return groups[i].SortOrder < groups[j].SortOrder })
+	sort.Slice(entries, func(i, j int) bool {
+		if entries[i].SortOrder != entries[j].SortOrder {
+			return entries[i].SortOrder < entries[j].SortOrder
+		}
+		return entries[i].MonitorID < entries[j].MonitorID
+	})
 	m.pageGroups[pageID] = groups
 	m.pageMonitors[pageID] = entries
 
