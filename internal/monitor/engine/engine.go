@@ -411,6 +411,10 @@ func (e *Engine) Upsert(m domain.Monitor) error {
 			j.announcedDown = true
 		}
 	}
+	// Activating a paused monitor through an edit is a Resume by another name.
+	if j.status == domain.StatusPaused && m.Active {
+		j.forgetOutage()
+	}
 	e.stopTimerLocked(j)
 	// A change to what the check actually DOES invalidates a check already in
 	// flight: its result describes the old target, so letting it land would
@@ -514,6 +518,17 @@ func (e *Engine) Pause(id int64) error {
 	return nil
 }
 
+// forgetOutage drops what a job remembers of the time before a pause; the
+// caller holds Engine.mu.
+func (j *job) forgetOutage() {
+	j.retries = 0
+	j.successes = 0
+	j.downAt, j.backedOff = time.Time{}, false
+	// Pausing reset the dispatcher's view of this monitor (no open outage), so
+	// the flapping history and the announced flag restart from nothing too.
+	j.flapEdges, j.flapping, j.flapHeld, j.announcedDown = nil, false, 0, false
+}
+
 // Resume re-schedules a paused monitor; its state restarts at PENDING with a
 // fresh retry counter and a jittered first check.
 func (e *Engine) Resume(id int64) error {
@@ -526,12 +541,7 @@ func (e *Engine) Resume(id int64) error {
 	j.monitor.Active = true
 	j.status = domain.StatusPending
 	j.monitor.Status = domain.StatusPending
-	j.retries = 0
-	j.successes = 0
-	j.downAt, j.backedOff = time.Time{}, false
-	// Pausing reset the dispatcher's view of this monitor (no open outage), so
-	// the flapping history and the announced flag restart from nothing too.
-	j.flapEdges, j.flapping, j.flapHeld, j.announcedDown = nil, false, 0, false
+	j.forgetOutage()
 	// Advance the generation: any check still in flight from before the
 	// pause is now stale. It will neither persist a result nor re-arm the
 	// timer, so Resume takes over timer ownership.

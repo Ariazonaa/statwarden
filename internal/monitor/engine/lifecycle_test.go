@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/Ariazonaa/statwarden/internal/domain"
 	"github.com/Ariazonaa/statwarden/internal/monitor/engine"
@@ -119,5 +120,36 @@ func TestAPausedPushParentStopsSuppressingItsChildren(t *testing.T) {
 	firstCheck(t, clk, store)
 	if got := kinds(rec.all()); got != "D" {
 		t.Fatalf("events = %q, want an unsuppressed DOWN of the child", got)
+	}
+}
+
+// Activating a paused monitor through an edit is a resume by another name. It
+// kept the failure count of the outage it was paused in, so the first failed
+// check went straight to DOWN without any of the configured retries.
+func TestReactivatingByEditStartsWithFreshRetries(t *testing.T) {
+	reg := registry.New()
+	reg.Register(&scriptChecker{typ: "fake", fallback: down()})
+	rec := &eventRecorder{}
+	e, store, clk := newEngine(t, engine.Options{Registry: reg, OnEvent: rec.record})
+
+	m := testMonitor(1, "fake")
+	m.MaxRetries = 2
+	if err := e.Upsert(m); err != nil {
+		t.Fatal(err)
+	}
+	firstCheck(t, clk, store)
+	n := runChecks(t, clk, store, 1, 2, time.Minute) // third failure: DOWN
+	if got := kinds(rec.all()); got != "P D" {
+		t.Fatalf("events = %q, want %q", got, "P D")
+	}
+	if err := e.Pause(1); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Upsert(m); err != nil {
+		t.Fatal(err)
+	}
+	runChecks(t, clk, store, n, 1, 0)
+	if st, _ := e.StatusOf(1); st != domain.StatusPending {
+		t.Fatalf("status after the first failure = %s, want pending (2 retries configured)", st)
 	}
 }
