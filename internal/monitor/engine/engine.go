@@ -390,11 +390,19 @@ func (e *Engine) Upsert(m domain.Monitor) error {
 	defer e.mu.Unlock()
 	j, exists := e.jobs[m.ID]
 	if !exists {
+		j = &job{}
+		e.jobs[m.ID] = j
+	}
+	// A passive job's status is frozen at its creation (see StatusOf); the row is
+	// where the push recorder keeps the real one. A monitor that leaves the push
+	// type therefore starts from the row, like a new job: from the frozen copy a
+	// DOWN monitor that answers was no transition, and its row said "down" forever.
+	if !exists || (j.passive && !passive) {
 		status := m.Status
 		if !status.Valid() || status == domain.StatusPaused || status == domain.StatusMaintenance {
 			status = domain.StatusPending
 		}
-		j = &job{status: status}
+		j.status = status
 		if status == domain.StatusDown {
 			// Carried over from the row, i.e. from before a restart. The dispatcher
 			// adopts such an outage on Restore, so treat it as announced: settling
@@ -402,7 +410,6 @@ func (e *Engine) Upsert(m domain.Monitor) error {
 			j.downAt = e.clock.Now()
 			j.announcedDown = true
 		}
-		e.jobs[m.ID] = j
 	}
 	e.stopTimerLocked(j)
 	// A change to what the check actually DOES invalidates a check already in

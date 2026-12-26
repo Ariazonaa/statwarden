@@ -61,3 +61,33 @@ func TestAnEditDuringPersistDoesNotLoseTheWrittenTransition(t *testing.T) {
 		t.Errorf("stored status = %s, want up", st)
 	}
 }
+
+// A push monitor's status lives in its row; the engine's own copy is frozen at
+// job creation. Turned into a checked type, the monitor started from that
+// frozen copy: DOWN in the row and "up" in memory meant the first success was
+// no transition, so the row said "down" for good and nothing resolved the
+// outage.
+func TestAPushMonitorTurnedActiveStartsFromItsRealStatus(t *testing.T) {
+	reg := registry.New()
+	reg.Register(&passiveChecker{scriptChecker{typ: "pushy", fallback: up()}})
+	reg.Register(&scriptChecker{typ: "fake", fallback: up()})
+	rec := &eventRecorder{}
+	e, store, clk := newEngine(t, engine.Options{Registry: reg, OnEvent: rec.record})
+
+	m := testMonitor(1, "pushy") // up when its job is created
+	if err := e.Upsert(m); err != nil {
+		t.Fatal(err)
+	}
+	e.SetPassiveStatus(1, domain.StatusDown) // the watchdog trips it
+	m.Type, m.Status = "fake", domain.StatusDown
+	if err := e.Upsert(m); err != nil {
+		t.Fatal(err)
+	}
+	firstCheck(t, clk, store)
+	if got := kinds(rec.all()); got != "U" {
+		t.Errorf("events = %q, want the recovery", got)
+	}
+	if st, _ := store.Status(1); st != domain.StatusUp {
+		t.Errorf("stored status = %q, want up", st)
+	}
+}
