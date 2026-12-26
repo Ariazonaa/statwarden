@@ -397,6 +397,8 @@ export const de: Messages = {
 	'monitor.notFound': 'Monitor nicht gefunden',
 	'monitor.loadError': 'Der Monitor konnte nicht geladen werden.',
 	'monitor.listLoadError': 'Die Monitore konnten nicht geladen werden.',
+	'monitor.wentDown': '{name} ist ausgefallen',
+	'monitor.recovered': '{name} ist wieder erreichbar',
 
 	// ---- Monitor detail ----
 	'monitorDetail.checkNow': 'Jetzt prüfen',

@@ -392,6 +392,8 @@ export const en = {
 	'monitor.notFound': 'Monitor not found',
 	'monitor.loadError': 'Could not load this monitor.',
 	'monitor.listLoadError': 'Could not load monitors.',
+	'monitor.wentDown': '{name} is down',
+	'monitor.recovered': '{name} recovered',
 
 	// ---- Monitor detail ----
 	'monitorDetail.checkNow': 'Check now',

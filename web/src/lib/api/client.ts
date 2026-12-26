@@ -1011,6 +1011,12 @@ function maintenanceFromWire(w: WireMaintenance): MaintenanceWindow {
  * otherwise: the server validates the payload strictly, and leaving a stale
  * recurrence attached to a window switched back to `single` would be stored
  * even though nothing evaluates it.
+ *
+ * `applies_to_all` is stated as soon as monitors are picked. The server keeps the
+ * stored scope when a PUT does not mention it, so a fleet-wide window narrowed to
+ * one monitor would stay fleet-wide. With an empty list it stays unmentioned: that
+ * is either a fleet-wide window or one whose monitors are gone, and the stored
+ * scope tells the two apart.
  */
 function maintenanceToWire(i: Partial<MaintenanceWindow>): Record<string, unknown> {
 	const recurring = i.strategy === 'recurring';
@@ -1030,7 +1036,8 @@ function maintenanceToWire(i: Partial<MaintenanceWindow>): Record<string, unknow
 					}
 				: null,
 		timezone: i.timezone || 'UTC',
-		monitor_ids: (i.monitorIds ?? []).map(wireId)
+		monitor_ids: (i.monitorIds ?? []).map(wireId),
+		...(i.monitorIds?.length ? { applies_to_all: false } : {})
 	};
 }
 

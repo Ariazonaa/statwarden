@@ -317,9 +317,13 @@
 	}
 
 	async function revokeSession(id: string) {
-		await api.revokeSession(id);
-		sessions = sessions.filter((s) => s.id !== id);
-		toast.success(t('settings.sessionRevoked'));
+		try {
+			await api.revokeSession(id);
+			sessions = sessions.filter((s) => s.id !== id);
+			toast.success(t('settings.sessionRevoked'));
+		} catch (e) {
+			toast.error(problemMessage(e) ?? t('common.error'));
+		}
 	}
 
 	// An API key outlives every session and no password change revokes it, so
@@ -361,9 +365,13 @@
 		}
 	}
 	async function revokeKey(id: string) {
-		await api.revokeApiKey(id);
-		keys = keys.filter((k) => k.id !== id);
-		toast.success(t('settings.keyRevoked'));
+		try {
+			await api.revokeApiKey(id);
+			keys = keys.filter((k) => k.id !== id);
+			toast.success(t('settings.keyRevoked'));
+		} catch (e) {
+			toast.error(problemMessage(e) ?? t('common.error'));
+		}
 	}
 	function closeKeyModal() {
 		keyModal = false;

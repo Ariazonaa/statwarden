@@ -22,16 +22,43 @@
 		errors?: Record<string, string>;
 	} = $props();
 
+	// What this component filled in itself, and for which spec. Not reactive: it
+	// only decides what a type switch may replace.
+	const seeded = new Map<string, unknown>();
+	let seededFor: FieldSpec[] | undefined;
+
+	/** Whether a value left by another type can stand in this type's widget. */
+	function fits(f: FieldSpec, v: unknown): boolean {
+		if (f.type === 'boolean') return typeof v === 'boolean';
+		if (f.type === 'number') return v === '' || (typeof v !== 'boolean' && !isNaN(Number(v)));
+		if (f.type === 'select') return (f.options ?? []).some((o) => o.value === v);
+		return typeof v === 'string';
+	}
+
 	// Seed defaults for fields the current type has not filled in yet. Runs on
 	// every type switch, which is what makes a `showIf` on a defaulted select
 	// (SNMP's version, gRPC's tls) resolve on first render.
+	//
+	// Types share keys that do not mean the same: `tls` is a switch for Redis and a
+	// choice of strings for MySQL, `port` has a default of its own everywhere. So a
+	// switch first clears what the previous type seeded and nobody changed, and
+	// what the new type cannot take. Anything typed that still fits is kept.
 	$effect(() => {
+		const switched = seededFor !== undefined && seededFor !== fields;
+		seededFor = fields;
 		for (const f of fields) {
-			if (config[f.key] === undefined && f.default !== undefined) config[f.key] = f.default;
+			const v = config[f.key];
+			const stale =
+				switched &&
+				v !== undefined &&
+				((seeded.has(f.key) && seeded.get(f.key) === v) || !fits(f, v));
+			if (v !== undefined && !stale) continue;
+			if (stale || f.default !== undefined) config[f.key] = f.default;
+			seeded.set(f.key, f.default);
 		}
 	});
 
-	const visible = (f: FieldSpec) => isFieldVisible(f, config);
+	const visible = (f: FieldSpec) => isFieldVisible(f, config, fields);
 
 	const options = (f: FieldSpec) =>
 		(f.options ?? []).map((o) => ({ value: o.value, label: o.labelKey ? t(o.labelKey) : o.label }));

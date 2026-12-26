@@ -134,4 +134,46 @@ describe('monitors live reconciliation', () => {
 		expect(spy).toHaveBeenCalledTimes(1);
 		stop();
 	});
+
+	it('refetches when it starts listening again after a gap', async () => {
+		// Leaving the monitor area drops the topic, so every frame until the next
+		// visit is lost, and no reconnect ever happens to repair it.
+		const spy = vi.spyOn(api, 'listMonitors').mockResolvedValue([seedMonitor()]);
+		await monitors.load();
+		const stop = monitors.activate();
+		expect(spy).toHaveBeenCalledTimes(1);
+		stop();
+
+		vi.advanceTimersByTime(60_000);
+		spy.mockResolvedValue([{ ...seedMonitor(), status: 'down' }]);
+		const stopAgain = monitors.activate();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(spy).toHaveBeenCalledTimes(2);
+		expect(monitors.get('1').status).toBe('down');
+		stopAgain();
+	});
+
+	it('announces an outage and a recovery in the selected language', async () => {
+		const { i18n } = await import('$lib/i18n');
+		const { toast } = await import('$lib/design-system');
+		i18n.setLocale('de', { persist: false });
+		const error = vi.spyOn(toast, 'error').mockImplementation(() => 0 as never);
+		const success = vi.spyOn(toast, 'success').mockImplementation(() => 0 as never);
+		monitors.items = [seedMonitor()];
+		const stop = monitors.activate();
+		ws.connect();
+		const sock = FakeWebSocket.instances[0];
+		sock.fireOpen();
+		const change = (from: string, to: string) =>
+			sock.fireMessage({
+				type: 'state_change',
+				topic: 'dashboard:all',
+				data: { monitor_id: 1, from, to, at: Date.now() }
+			});
+		change('up', 'down');
+		change('down', 'up');
+		expect(error).toHaveBeenCalledWith('API ist ausgefallen');
+		expect(success).toHaveBeenCalledWith('API ist wieder erreichbar');
+		stop();
+	});
 });

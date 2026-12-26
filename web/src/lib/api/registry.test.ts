@@ -44,6 +44,18 @@ describe('configFromForm', () => {
 		expect(out.headers).toEqual({ 'X-Api-Key': 'secret', Accept: 'application/json' });
 	});
 
+	it('hands a masked map back as the placeholder instead of parsing it', () => {
+		// Headers are write-only: a read answers the string "__redacted__" for the
+		// whole map, and the server restores the stored one only when that exact
+		// string comes back. Parsed as a header line it became a header NAMED
+		// __redacted__, and renaming a monitor destroyed its credentials.
+		for (const type of ['http', 'websocket']) {
+			const { fields } = specFor(type);
+			const read = { url: 'https://example.com', headers: '__redacted__' };
+			expect(configFromForm(fields, configToForm(fields, read)).headers, type).toBe('__redacted__');
+		}
+	});
+
 	it('keeps colons inside a header value', () => {
 		const out = configFromForm(specFor('http').fields, {
 			url: 'https://x.test',
@@ -166,6 +178,31 @@ describe('isFieldVisible', () => {
 		expect(isFieldVisible(field('auth_protocol'), { security_level: 'authNoPriv' })).toBe(true);
 		expect(isFieldVisible(field('auth_protocol'), { security_level: 'authPriv' })).toBe(true);
 		expect(isFieldVisible(field('auth_protocol'), { security_level: 'noAuthNoPriv' })).toBe(false);
+	});
+});
+
+describe('chained showIf', () => {
+	const { fields } = specFor('snmp');
+	// What the form holds after switching a v3 monitor back to v2c.
+	const form = {
+		host: 'switch.example.com',
+		version: '2c',
+		community: 'public',
+		oid: '1.3.6.1.2.1.1.3.0',
+		security_level: 'authPriv',
+		auth_password: ''
+	};
+
+	it('hides a field whose controlling field is itself hidden', () => {
+		const authPassword = fields.find((f) => f.key === 'auth_password')!;
+		expect(isFieldVisible(authPassword, form, fields)).toBe(false);
+		expect(isFieldVisible(authPassword, { ...form, version: '3' }, fields)).toBe(true);
+	});
+
+	it('does not send it either', () => {
+		const out = configFromForm(fields, { ...form, auth_password: 'left-over' });
+		expect(out).not.toHaveProperty('auth_password');
+		expect(out).not.toHaveProperty('security_level');
 	});
 });
 

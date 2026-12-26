@@ -216,6 +216,7 @@
 			toast.error(t('maintenance.dateInvalid'));
 			return;
 		}
+		const series = recurring && editing?.strategy === 'recurring' ? editing : undefined;
 		saving = true;
 		try {
 			const payload = {
@@ -229,11 +230,12 @@
 				monitorIds: fMonitors,
 				strategy: fStrategy,
 				timezone: fTimezone,
-				// A recurring series runs unbounded: starts_at/ends_at are the
-				// window itself only for a one-off, and sending the editor's
-				// leftover pair would bound the series without saying so.
-				startsAt: starts ? starts.toISOString() : '',
-				endsAt: ends ? ends.toISOString() : '',
+				// starts_at/ends_at are the window itself only for a one-off, and
+				// sending the editor's leftover pair would bound a series without
+				// saying so. A series that already has bounds (set through the API)
+				// keeps them: the editor does not show them, so it must not drop them.
+				startsAt: starts ? starts.toISOString() : (series?.startsAt ?? ''),
+				endsAt: ends ? ends.toISOString() : (series?.endsAt ?? ''),
 				// Copied out of the reactive draft so the request body cannot be
 				// mutated by later edits to the (still open) form.
 				recurrence: recurring
