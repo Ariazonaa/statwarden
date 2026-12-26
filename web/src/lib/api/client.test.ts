@@ -545,6 +545,7 @@ describe('maintenance mapper', () => {
 		starts_at: '2026-02-01T22:00:00Z',
 		ends_at: '2026-02-02T02:00:00Z',
 		timezone: 'UTC',
+		applies_to_all: false,
 		monitor_ids: [1, 2],
 		created_at: '2026-01-01T00:00:00Z',
 		updated_at: '2026-01-01T00:00:00Z'
@@ -622,6 +623,21 @@ describe('maintenance mapper', () => {
 			timezone: 'UTC'
 		});
 		expect(sentBody()).toMatchObject({ strategy: 'single', recurrence: null });
+	});
+
+	it('states the scope when monitors are picked, and leaves it alone otherwise', async () => {
+		// The server keeps the stored scope when a PUT does not mention it. A
+		// fleet-wide window narrowed to one monitor therefore stayed fleet-wide,
+		// and went on silencing the alerts of everything else.
+		reply(wire);
+		await api.updateMaintenance('3', { title: 'x', monitorIds: ['5'] });
+		expect(sentBody()).toMatchObject({ monitor_ids: [5], applies_to_all: false });
+
+		// An empty list is ambiguous (fleet-wide, or every monitor since deleted),
+		// so the stored scope decides.
+		reply(wire);
+		await api.updateMaintenance('3', { title: 'x', monitorIds: [] });
+		expect(sentBody()).not.toHaveProperty('applies_to_all');
 	});
 
 	it('reads an unrecognised strategy back as one-off', async () => {
