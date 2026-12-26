@@ -425,6 +425,12 @@ func (e *Engine) Upsert(m domain.Monitor) error {
 	if exists && checkAffectingChange(j.monitor, m) {
 		j.gen++
 	}
+	// The latency baseline belongs to what was measured. Judged by the old
+	// target's, a healthy but slower new one is a sustained anomaly, and one that
+	// never clears because the baseline is frozen while it lasts.
+	if exists && e.anomaly != nil && (j.monitor.Type != m.Type || !bytes.Equal(j.monitor.Config, m.Config)) {
+		e.anomaly.Reset(m.ID)
+	}
 	j.monitor = m
 	j.passive = passive
 	j.paused = !m.Active

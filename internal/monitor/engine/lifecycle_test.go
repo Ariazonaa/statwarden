@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Ariazonaa/statwarden/internal/anomaly"
 	"github.com/Ariazonaa/statwarden/internal/domain"
 	"github.com/Ariazonaa/statwarden/internal/monitor/engine"
 	"github.com/Ariazonaa/statwarden/internal/monitor/registry"
@@ -191,5 +192,39 @@ func TestFlappingThatEndsWhilePendingStillResolvesTheOutage(t *testing.T) {
 	}
 	if !resolved {
 		t.Fatalf("events = %q: the announced outage was never resolved", kinds(rec.all()))
+	}
+}
+
+// The latency baseline describes one target. Kept across an edit, a move from a
+// 5 ms target to a healthy 200 ms one read as a sustained slow-down — and since
+// the baseline is frozen during an anomaly, one that could never clear.
+func TestANewTargetGetsANewLatencyBaseline(t *testing.T) {
+	reg := registry.New()
+	lat := func(ms int) domain.CheckResult {
+		return domain.CheckResult{Status: domain.StatusUp, Latency: time.Duration(ms) * time.Millisecond}
+	}
+	chk := &scriptChecker{typ: "fake", queue: []domain.CheckResult{lat(5), lat(6), lat(5), lat(6)}, fallback: lat(200)}
+	reg.Register(chk)
+	rec := &eventRecorder{}
+	e, store, clk := newEngine(t, engine.Options{
+		Registry: reg, OnEvent: rec.record,
+		Anomaly: anomaly.New(anomaly.Config{MinSamples: 3, Consecutive: 2}),
+	})
+	m := testMonitor(1, "fake")
+	if err := e.Upsert(m); err != nil {
+		t.Fatal(err)
+	}
+	firstCheck(t, clk, store)
+	n := runChecks(t, clk, store, 1, 3, time.Minute)
+	m.Config = json.RawMessage(`{"host":"new.example.test"}`)
+	if err := e.Upsert(m); err != nil {
+		t.Fatal(err)
+	}
+	n = runChecks(t, clk, store, n, 1, 0)
+	runChecks(t, clk, store, n, 5, time.Minute)
+	for _, ev := range rec.all() {
+		if ev.Anomaly != nil {
+			t.Fatalf("anomaly raised against the previous target's baseline: %s", ev.Message)
+		}
 	}
 }
