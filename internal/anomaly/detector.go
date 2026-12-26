@@ -166,7 +166,18 @@ func (d *Detector) Observe(monitorID int64, value float64) Result {
 	return res
 }
 
-// Forget drops a monitor's baseline (e.g. when it is removed or reset).
+// Reset starts a monitor's baseline over, for one that now measures something
+// else. An active anomaly stays active until the first normal check after the
+// new warmup, so whoever was alerted still hears that it is over.
+func (d *Detector) Reset(monitorID int64) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if s := d.states[monitorID]; s != nil {
+		d.states[monitorID] = &state{active: s.active}
+	}
+}
+
+// Forget drops a monitor's baseline (e.g. when it is removed).
 func (d *Detector) Forget(monitorID int64) {
 	d.mu.Lock()
 	delete(d.states, monitorID)

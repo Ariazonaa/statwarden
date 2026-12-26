@@ -205,3 +205,28 @@ func TestDetectorDefaults(t *testing.T) {
 		t.Fatalf("observation past DefaultMinSamples still warming: %+v", got)
 	}
 }
+
+// After a reset the old baseline must neither judge the new values nor keep an
+// alert open: the anomaly raised before it is cleared once the new one is seeded.
+func TestResetStartsOverAndStillClearsAnActiveAnomaly(t *testing.T) {
+	d := anomaly.New(anomaly.Config{MinSamples: 3, Consecutive: 1})
+	for _, v := range []float64{10, 11, 10} {
+		d.Observe(1, v)
+	}
+	if r := d.Observe(1, 1000); !r.Raised {
+		t.Fatalf("1000 against a baseline of 10 = %+v, want raised", r)
+	}
+	d.Reset(1)
+	for _, v := range []float64{1000, 1001, 1000} {
+		if r := d.Observe(1, v); !r.Warming || r.Raised || r.Cleared {
+			t.Fatalf("observation after the reset = %+v, want warming", r)
+		}
+	}
+	if r := d.Observe(1, 1000); !r.Cleared || r.Active {
+		t.Fatalf("first normal check after the new warmup = %+v, want cleared", r)
+	}
+	if r := d.Observe(1, 1000); r.Cleared || r.Raised {
+		t.Fatalf("second normal check = %+v, want nothing new", r)
+	}
+	d.Reset(2) // unknown monitor: no state is created
+}

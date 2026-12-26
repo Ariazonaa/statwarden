@@ -424,3 +424,90 @@ func TestWatchdogMeasuresAResumedMonitorFromTheResume(t *testing.T) {
 		t.Fatalf("Sweep after the resumed window tripped %d (err %v), want 1", n, err)
 	}
 }
+
+// windowSuppressor suppresses everything while on, like a maintenance window.
+type windowSuppressor struct{ on bool }
+
+func (s *windowSuppressor) Suppression(domain.Monitor, time.Time) (bool, string) {
+	return s.on, "maintenance"
+}
+
+// A push monitor that goes DOWN inside a maintenance window is still down when
+// the window closes, and then somebody has to be told. The scheduler
+// re-announces its own suppressed outages; for push monitors the suppressed
+// DOWN was the only event there ever was, whether the watchdog tripped it or
+// the job reported it.
+func TestASuppressedDownIsAnnouncedWhenTheSuppressionEnds(t *testing.T) {
+	for _, reported := range []bool{false, true} {
+		store := NewMemStore(pushMonitor(1, "tok", domain.StatusUp))
+		_ = store.SaveHeartbeat(context.Background(), domain.Heartbeat{MonitorID: 1, CheckedAt: time.Unix(1000, 0), Status: domain.StatusUp})
+		now := time.Unix(1200, 0) // past the 90s deadline
+		window := &windowSuppressor{on: true}
+		var events []domain.StateChange
+		opts := Options{
+			Store:    store,
+			Clock:    func() time.Time { return now },
+			OnEvent:  func(sc domain.StateChange) { events = append(events, sc) },
+			Suppress: window,
+			Held:     NewHeldDowns(),
+		}
+		r, w := NewRecorder(opts), NewWatchdog(opts)
+		sweep := func() {
+			t.Helper()
+			if _, err := w.Sweep(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if reported {
+			if _, err := r.Record(context.Background(), "tok", Beat{Status: "down", Message: "disk full"}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		downAt := now
+		sweep()
+		now = now.Add(time.Minute)
+		sweep()
+		if len(events) != 1 || !events[0].Suppressed {
+			t.Fatalf("reported=%v: events inside the window = %+v, want one suppressed DOWN", reported, events)
+		}
+
+		window.on = false
+		now = now.Add(time.Minute)
+		sweep()
+		sweep()
+		if len(events) != 2 {
+			t.Fatalf("reported=%v: %d events after the window, want the outage announced exactly once", reported, len(events)-1)
+		}
+		ev := events[1]
+		if ev.Suppressed || ev.To != domain.StatusDown || !ev.At.Equal(downAt) || ev.Message != events[0].Message {
+			t.Errorf("reported=%v: announcement = %+v, want an unsuppressed DOWN dated %v", reported, ev, downAt)
+		}
+	}
+}
+
+// An outage that ended inside the window is nobody's business afterwards.
+func TestASuppressedDownThatRecoveredIsNotAnnounced(t *testing.T) {
+	store := NewMemStore(pushMonitor(1, "tok", domain.StatusUp))
+	window := &windowSuppressor{on: true}
+	var events []domain.StateChange
+	opts := Options{
+		Store:    store,
+		Clock:    func() time.Time { return time.Unix(1000, 0) },
+		OnEvent:  func(sc domain.StateChange) { events = append(events, sc) },
+		Suppress: window,
+		Held:     NewHeldDowns(),
+	}
+	r, w := NewRecorder(opts), NewWatchdog(opts)
+	for _, status := range []string{"down", "up"} {
+		if _, err := r.Record(context.Background(), "tok", Beat{Status: status}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	window.on = false
+	if _, err := w.Sweep(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 2 {
+		t.Fatalf("events = %+v, want only the two suppressed transitions", events)
+	}
+}

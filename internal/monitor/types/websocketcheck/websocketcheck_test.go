@@ -1,11 +1,14 @@
 package websocketcheck
 
 import (
+	"bufio"
 	"context"
 	"crypto/sha1"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -298,5 +301,72 @@ func TestCheckRejectsOversizedHandshakeHeaders(t *testing.T) {
 	}
 	if res.Status != domain.StatusDown || !strings.Contains(res.Message, "exceeds") {
 		t.Fatalf("Check() = %s (%s), want down for oversized headers", res.Status, res.Message)
+	}
+}
+
+// Go sends the Host header from Request.Host and ignores one in Header, so a
+// configured Host was stored and never sent: a monitor for one virtual host
+// behind a proxy checked whichever one the URL names. httpcheck has the same
+// test for the same reason.
+func TestHostHeaderIsHonoured(t *testing.T) {
+	got := make(chan string, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got <- r.Host
+		upgradeHandler("")(w, r)
+	}))
+	defer srv.Close()
+	var ch Checker
+	res, err := ch.Check(context.Background(), mustCfg(t, Config{
+		URL: wsURL(srv.URL, false), Headers: map[string]string{"host": "chat.example.test"},
+	}))
+	if err != nil || res.Status != domain.StatusUp {
+		t.Fatalf("Check = %s (%s), %v; want up", res.Status, res.Message, err)
+	}
+	if h := <-got; h != "chat.example.test" {
+		t.Fatalf("server saw Host %q, want the configured one", h)
+	}
+}
+
+// bannerServer reads one request per connection and answers it verbatim.
+func bannerServer(t *testing.T, answer string) string {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			r := bufio.NewReader(conn)
+			for {
+				if line, err := r.ReadString('\n'); err != nil || line == "\r\n" {
+					break
+				}
+			}
+			_, _ = io.WriteString(conn, answer)
+			_ = conn.Close()
+		}
+	}()
+	return ln.Addr().String()
+}
+
+// Go quotes the line it could not parse. Pointed at a service that is not HTTP,
+// the check would hand the first line of its banner to every reader.
+func TestANonHTTPAnswerIsNotEchoed(t *testing.T) {
+	addr := bannerServer(t, "SSH-2.0-internal-banner\r\n")
+	var ch Checker
+	res, err := ch.Check(context.Background(), mustCfg(t, Config{URL: "ws://" + addr}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Status != domain.StatusDown || !strings.Contains(res.Message, "malformed HTTP response") {
+		t.Fatalf("Check = %s (%s), want down saying why", res.Status, res.Message)
+	}
+	if strings.Contains(res.Message, "internal-banner") {
+		t.Fatalf("message echoes the server: %q", res.Message)
 	}
 }

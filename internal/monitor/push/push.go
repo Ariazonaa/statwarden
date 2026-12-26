@@ -12,6 +12,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/Ariazonaa/statwarden/internal/domain"
@@ -106,6 +107,7 @@ type Recorder struct {
 	onEvent  func(domain.StateChange)
 	onStatus func(int64, domain.MonitorStatus)
 	suppress Suppressor
+	held     *HeldDowns
 	log      *slog.Logger
 }
 
@@ -130,7 +132,61 @@ type Options struct {
 	// the row said at process start — a parent that was DOWN then silenced its
 	// children forever, and one that went DOWN later silenced nothing.
 	OnStatus func(monitorID int64, status domain.MonitorStatus)
-	Logger   *slog.Logger
+	// Held remembers outages whose DOWN was suppressed. Give the Recorder and
+	// the Watchdog the same one: either can see the DOWN, only the watchdog can
+	// notice later that the suppression has ended. Nil means a private one.
+	Held   *HeldDowns
+	Logger *slog.Logger
+}
+
+// HeldDowns records the outages nobody has been told about because a
+// maintenance window or a parent outage suppressed their DOWN.
+//
+// A monitor that stays DOWN produces no further event, so that DOWN was the
+// only one: a push monitor failing inside a window was never alerted on, not
+// even after the window had closed. The scheduler keeps the same record for the
+// monitors it checks (see downSuppressed in the engine).
+type HeldDowns struct {
+	mu    sync.Mutex
+	downs map[int64]heldDown
+}
+
+type heldDown struct {
+	since   time.Time
+	message string
+}
+
+// NewHeldDowns returns an empty record.
+func NewHeldDowns() *HeldDowns {
+	return &HeldDowns{downs: make(map[int64]heldDown)}
+}
+
+func (h *HeldDowns) has(id int64) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	_, ok := h.downs[id]
+	return ok
+}
+
+// take removes and returns the held outage of a monitor.
+func (h *HeldDowns) take(id int64) (heldDown, bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	d, ok := h.downs[id]
+	delete(h.downs, id)
+	return d, ok
+}
+
+// note keeps the record current with an outgoing transition: a suppressed DOWN
+// is held, and any other event ends what was held before it.
+func (h *HeldDowns) note(ev domain.StateChange) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if ev.To == domain.StatusDown && ev.Suppressed {
+		h.downs[ev.MonitorID] = heldDown{since: ev.At, message: ev.Message}
+		return
+	}
+	delete(h.downs, ev.MonitorID)
 }
 
 // NewRecorder builds a Recorder.
@@ -141,9 +197,12 @@ func NewRecorder(o Options) *Recorder {
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
+	if o.Held == nil {
+		o.Held = NewHeldDowns()
+	}
 	return &Recorder{
 		store: o.Store, clock: o.Clock, onEvent: o.OnEvent, onStatus: o.OnStatus,
-		suppress: o.Suppress, log: o.Logger,
+		suppress: o.Suppress, held: o.Held, log: o.Logger,
 	}
 }
 
@@ -224,6 +283,7 @@ func (r *Recorder) emit(m domain.Monitor, from, to domain.MonitorStatus, msg str
 		Message:     msg,
 	}
 	applySuppression(r.suppress, m, &ev)
+	r.held.note(ev)
 	r.onEvent(ev)
 }
 
@@ -234,6 +294,7 @@ type Watchdog struct {
 	onEvent  func(domain.StateChange)
 	onStatus func(int64, domain.MonitorStatus)
 	suppress Suppressor
+	held     *HeldDowns
 	log      *slog.Logger
 }
 
@@ -245,15 +306,18 @@ func NewWatchdog(o Options) *Watchdog {
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
+	if o.Held == nil {
+		o.Held = NewHeldDowns()
+	}
 	return &Watchdog{
 		store: o.Store, clock: o.Clock, onEvent: o.OnEvent, onStatus: o.OnStatus,
-		suppress: o.Suppress, log: o.Logger,
+		suppress: o.Suppress, held: o.Held, log: o.Logger,
 	}
 }
 
 // Sweep marks every overdue push monitor DOWN once. It returns the number of
-// monitors it tripped. A monitor already DOWN, or one that has never checked
-// in, is left untouched.
+// monitors it tripped. A monitor that has never checked in is left untouched;
+// one already DOWN is only announced, if its DOWN was suppressed until now.
 func (w *Watchdog) Sweep(ctx context.Context) (int, error) {
 	monitors, err := w.store.ListPushMonitors(ctx)
 	if err != nil {
@@ -262,7 +326,11 @@ func (w *Watchdog) Sweep(ctx context.Context) (int, error) {
 	now := w.clock()
 	tripped := 0
 	for _, pm := range monitors {
-		if !pm.HasHeartbeat || pm.Monitor.Status == domain.StatusDown {
+		if pm.Monitor.Status == domain.StatusDown {
+			w.announceHeld(pm.Monitor, now)
+			continue
+		}
+		if !pm.HasHeartbeat {
 			continue
 		}
 		since := pm.LastSeen
@@ -308,11 +376,38 @@ func (w *Watchdog) Sweep(ctx context.Context) (int, error) {
 			// suppression only silences the ALERT, exactly as it does for a
 			// scheduled check. Data stays truthful, the pager stays quiet.
 			applySuppression(w.suppress, pm.Monitor, &ev)
+			w.held.note(ev)
 			w.onEvent(ev)
 		}
 		tripped++
 	}
 	return tripped, nil
+}
+
+// announceHeld sends the DOWN of an outage that was suppressed when it began,
+// once nothing suppresses it any more. It carries the time the outage began,
+// not now: the dispatcher takes it as the outage start.
+func (w *Watchdog) announceHeld(m domain.Monitor, now time.Time) {
+	if w.onEvent == nil || !w.held.has(m.ID) {
+		return
+	}
+	if w.suppress != nil {
+		if suppressed, _ := w.suppress.Suppression(m, now); suppressed {
+			return
+		}
+	}
+	d, ok := w.held.take(m.ID)
+	if !ok {
+		return // recovered since the look above
+	}
+	w.onEvent(domain.StateChange{
+		MonitorID:   m.ID,
+		MonitorName: m.Name,
+		From:        domain.StatusDown,
+		To:          domain.StatusDown,
+		At:          d.since,
+		Message:     d.message,
+	})
 }
 
 // Run sweeps on every tick of interval until ctx is cancelled.

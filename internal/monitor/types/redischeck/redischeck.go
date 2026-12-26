@@ -85,12 +85,26 @@ func liveRedis(ctx context.Context, c Config) error {
 	connCtx, cancel := context.WithTimeout(ctx, c.connectTimeout())
 	defer cancel()
 
+	client := redis.NewClient(c.options())
+	defer func() { _ = client.Close() }()
+
+	return client.Ping(connCtx).Err()
+}
+
+// options builds the go-redis client options. It performs no I/O.
+func (c Config) options() *redis.Options {
 	opts := &redis.Options{
 		Addr:        c.addr(),
 		Username:    c.Username,
 		Password:    c.Password,
 		DB:          c.Database,
 		DialTimeout: c.connectTimeout(),
+		// go-redis bounds reads and writes with its own 5s unless told otherwise
+		// and ignores the context there. A silent server then outlived a shorter
+		// check timeout, and a slow one was DOWN before a longer one was up.
+		ReadTimeout:           c.connectTimeout(),
+		WriteTimeout:          c.connectTimeout(),
+		ContextTimeoutEnabled: true,
 	}
 	if c.TLS {
 		opts.TLSConfig = &tls.Config{
@@ -98,9 +112,5 @@ func liveRedis(ctx context.Context, c Config) error {
 			InsecureSkipVerify: c.TLSSkipVerify, //nolint:gosec // opt-in for self-signed internal Redis
 		}
 	}
-
-	client := redis.NewClient(opts)
-	defer func() { _ = client.Close() }()
-
-	return client.Ping(connCtx).Err()
+	return opts
 }

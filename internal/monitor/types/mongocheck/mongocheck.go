@@ -6,6 +6,7 @@ package mongocheck
 import (
 	"context"
 	"encoding/json"
+	"net"
 	"time"
 
 	"go.mongodb.org/mongo-driver/mongo"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/Ariazonaa/statwarden/internal/domain"
 	"github.com/Ariazonaa/statwarden/internal/monitor/registry"
+	"github.com/Ariazonaa/statwarden/internal/netguard"
 )
 
 // TypeName is the registry name stored in monitors.type.
@@ -81,17 +83,32 @@ func (ch *Checker) Check(ctx context.Context, cfg json.RawMessage) (domain.Check
 	}, nil
 }
 
+// disconnectTimeout bounds the teardown after the probe. It runs on a fresh
+// context so a probe whose own context has ended still tears down, but the
+// driver ends its server session first, and without a bound a server that
+// stopped answering after the ping held the check forever. A variable so tests
+// need not wait it out.
+var disconnectTimeout = 5 * time.Second
+
 // liveMongo performs the real connection and ping.
 func liveMongo(ctx context.Context, c Config) error {
 	connCtx, cancel := context.WithTimeout(ctx, c.connectTimeout())
 	defer cancel()
 
-	client, err := mongo.Connect(connCtx, options.Client().ApplyURI(c.uri()))
+	// The driver connects to every host of a comma-separated list and to the
+	// replica-set members the server announces, none of which the guard's
+	// pre-flight can see.
+	opts := options.Client().ApplyURI(c.uri()).SetDialer(netguard.Dialer(&net.Dialer{}))
+	client, err := mongo.Connect(connCtx, opts)
 	if err != nil {
 		return err
 	}
-	// Disconnect on a fresh context so a cancelled probe still tears down.
-	defer func() { _ = client.Disconnect(context.Background()) }()
+	// Disconnect on a fresh, bounded context so a cancelled probe still tears down.
+	defer func() {
+		dctx, cancel := context.WithTimeout(context.Background(), disconnectTimeout)
+		defer cancel()
+		_ = client.Disconnect(dctx)
+	}()
 
 	return client.Ping(connCtx, readpref.Primary())
 }

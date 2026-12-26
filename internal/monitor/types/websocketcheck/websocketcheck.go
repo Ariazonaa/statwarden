@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/Ariazonaa/statwarden/internal/domain"
+	"github.com/Ariazonaa/statwarden/internal/httpx"
 	"github.com/Ariazonaa/statwarden/internal/monitor/registry"
 	"github.com/Ariazonaa/statwarden/internal/monitor/sslcheck"
 	"github.com/Ariazonaa/statwarden/internal/netguard"
@@ -146,7 +147,7 @@ func (ch *Checker) Check(ctx context.Context, cfg json.RawMessage) (domain.Check
 		if limited.N <= 0 {
 			return down(fmt.Sprintf("handshake response exceeds %d KiB", maxHandshakeBytes>>10))
 		}
-		return down(fmt.Sprintf("read handshake response: %v", err))
+		return down("read handshake response: " + httpx.WithoutRemoteText(err))
 	}
 	defer resp.Body.Close() //nolint:errcheck // handshake connection is torn down anyway
 
@@ -184,6 +185,12 @@ func (c Config) handshakeRequest(ctx context.Context, u *url.URL) (*http.Request
 		return nil, "", fmt.Errorf("websocket: build request: %w", err)
 	}
 	for name, value := range c.Headers {
+		// net/http writes Host from req.Host and ignores it in Header; see the
+		// same case in httpcheck.
+		if strings.EqualFold(name, "Host") {
+			req.Host = value
+			continue
+		}
 		req.Header.Set(name, value)
 	}
 	req.Header.Set("Upgrade", "websocket")

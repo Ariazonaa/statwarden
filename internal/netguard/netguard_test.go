@@ -121,3 +121,16 @@ func TestCheckConfigFindsTargets(t *testing.T) {
 		}
 	}
 }
+
+// netip.Prefix never contains an address with a zone, so a zone hid the IPv4
+// address inside a NAT64 one.
+func TestAZoneDoesNotHideANAT64Address(t *testing.T) {
+	for _, s := range []string{"64:ff9b::a00:1%eth0", "64:ff9b::7f00:1%1", "fe80::1%eth0"} {
+		if !Blocked(netip.MustParseAddr(s)) {
+			t.Errorf("Blocked(%s) = false, want true", s)
+		}
+	}
+	if Blocked(netip.MustParseAddr("64:ff9b::101:101%eth0")) {
+		t.Error("the NAT64 form of 1.1.1.1 is blocked because of its zone")
+	}
+}

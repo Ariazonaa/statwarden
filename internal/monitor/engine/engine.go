@@ -390,11 +390,19 @@ func (e *Engine) Upsert(m domain.Monitor) error {
 	defer e.mu.Unlock()
 	j, exists := e.jobs[m.ID]
 	if !exists {
+		j = &job{}
+		e.jobs[m.ID] = j
+	}
+	// A passive job's status is frozen at its creation (see StatusOf); the row is
+	// where the push recorder keeps the real one. A monitor that leaves the push
+	// type therefore starts from the row, like a new job: from the frozen copy a
+	// DOWN monitor that answers was no transition, and its row said "down" forever.
+	if !exists || (j.passive && !passive) {
 		status := m.Status
 		if !status.Valid() || status == domain.StatusPaused || status == domain.StatusMaintenance {
 			status = domain.StatusPending
 		}
-		j = &job{status: status}
+		j.status = status
 		if status == domain.StatusDown {
 			// Carried over from the row, i.e. from before a restart. The dispatcher
 			// adopts such an outage on Restore, so treat it as announced: settling
@@ -402,7 +410,10 @@ func (e *Engine) Upsert(m domain.Monitor) error {
 			j.downAt = e.clock.Now()
 			j.announcedDown = true
 		}
-		e.jobs[m.ID] = j
+	}
+	// Activating a paused monitor through an edit is a Resume by another name.
+	if j.status == domain.StatusPaused && m.Active {
+		j.forgetOutage()
 	}
 	e.stopTimerLocked(j)
 	// A change to what the check actually DOES invalidates a check already in
@@ -413,6 +424,12 @@ func (e *Engine) Upsert(m domain.Monitor) error {
 	// generation and the running check still counts.
 	if exists && checkAffectingChange(j.monitor, m) {
 		j.gen++
+	}
+	// The latency baseline belongs to what was measured. Judged by the old
+	// target's, a healthy but slower new one is a sustained anomaly, and one that
+	// never clears because the baseline is frozen while it lasts.
+	if exists && e.anomaly != nil && (j.monitor.Type != m.Type || !bytes.Equal(j.monitor.Config, m.Config)) {
+		e.anomaly.Reset(m.ID)
 	}
 	j.monitor = m
 	j.passive = passive
@@ -499,9 +516,23 @@ func (e *Engine) Pause(id int64) error {
 	j.gen++
 	e.stopTimerLocked(j)
 	j.status = domain.StatusPaused
+	// The copy baseSuppression reads for a passive parent. No beat will change it
+	// while the monitor is paused, so a DOWN left here silenced every child.
+	j.monitor.Status = domain.StatusPaused
 	e.mu.Unlock()
 	e.persistStatus(id, domain.StatusPaused)
 	return nil
+}
+
+// forgetOutage drops what a job remembers of the time before a pause; the
+// caller holds Engine.mu.
+func (j *job) forgetOutage() {
+	j.retries = 0
+	j.successes = 0
+	j.downAt, j.backedOff = time.Time{}, false
+	// Pausing reset the dispatcher's view of this monitor (no open outage), so
+	// the flapping history and the announced flag restart from nothing too.
+	j.flapEdges, j.flapping, j.flapHeld, j.announcedDown = nil, false, 0, false
 }
 
 // Resume re-schedules a paused monitor; its state restarts at PENDING with a
@@ -515,12 +546,8 @@ func (e *Engine) Resume(id int64) error {
 	j.paused = false
 	j.monitor.Active = true
 	j.status = domain.StatusPending
-	j.retries = 0
-	j.successes = 0
-	j.downAt, j.backedOff = time.Time{}, false
-	// Pausing reset the dispatcher's view of this monitor (no open outage), so
-	// the flapping history and the announced flag restart from nothing too.
-	j.flapEdges, j.flapping, j.flapHeld, j.announcedDown = nil, false, 0, false
+	j.monitor.Status = domain.StatusPending
+	j.forgetOutage()
 	// Advance the generation: any check still in flight from before the
 	// pause is now stale. It will neither persist a result nor re-arm the
 	// timer, so Resume takes over timer ownership.
@@ -868,14 +895,39 @@ func (e *Engine) runCheck(j *job, m domain.Monitor, prev domain.MonitorStatus, r
 			e.detectAnomaly(m, res.Latency, now)
 		}
 	}
+	if current {
+		e.applyResult(j, next, newRetries, newSuccesses, now)
+	}
 	j.persistMu.Unlock()
 	persistHeld = false
 
-	e.finishCheck(j, gen, next, newRetries, newSuccesses, current, fireAt, now)
+	e.finishCheck(j, gen, next, newSuccesses, current, fireAt, now)
 }
 
-// finishCheck applies the result to the job and re-arms its timer, under the
-// lock.
+// applyResult takes over the state a check has just written and announced. The
+// caller holds j.persistMu.
+//
+// It does not look at the generation again. Pause and Resume cannot have
+// intervened, they wait for persistMu; an Upsert can, and it supersedes the
+// check without undoing what is already in the database and with the
+// dispatcher. Discarding the state here left the engine believing UP after it
+// had stored and announced DOWN: the next success was no transition, so the row
+// stayed "down" and the outage was never resolved.
+func (e *Engine) applyResult(j *job, next domain.MonitorStatus, retries, successes int, now time.Time) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	j.status = next
+	j.retries = retries
+	j.successes = successes
+	switch {
+	case next != domain.StatusDown:
+		j.downAt, j.backedOff = time.Time{}, false
+	case j.downAt.IsZero():
+		j.downAt = now
+	}
+}
+
+// finishCheck releases the job and re-arms its timer, under the lock.
 //
 // It is a function rather than a block inlined in runCheck for one reason: the
 // deferred Unlock. Written inline with a plain e.mu.Unlock() at the end, a panic
@@ -891,24 +943,13 @@ func (e *Engine) runCheck(j *job, m domain.Monitor, prev domain.MonitorStatus, r
 // TestPanicUnderTheLockDoesNotWedgeTheEngine reproduces it deterministically.
 // Deferring the unlock releases the mutex during the unwind, which is all the
 // recover needs.
-func (e *Engine) finishCheck(j *job, gen uint64, next domain.MonitorStatus, newRetries, newSuccesses int, current bool, fireAt, now time.Time) {
+func (e *Engine) finishCheck(j *job, gen uint64, next domain.MonitorStatus, newSuccesses int, current bool, fireAt, now time.Time) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	j.running = false
 	// Re-check under the lock: a lifecycle change may have landed while we
 	// persisted and emitted outside it.
 	current = current && !j.removed && j.gen == gen
-	if current {
-		j.status = next
-		j.retries = newRetries
-		j.successes = newSuccesses
-		switch {
-		case next != domain.StatusDown:
-			j.downAt, j.backedOff = time.Time{}, false
-		case j.downAt.IsZero():
-			j.downAt = now
-		}
-	}
 	// !j.passive matters here: a monitor switched to a passive type WHILE this
 	// check was in flight reaches this point owning the re-arm. Without the test
 	// the scheduler kept polling a push monitor forever — and pushcheck.Check
@@ -1166,7 +1207,14 @@ func (e *Engine) noteFlap(j *job, now time.Time) (started bool, changes int) {
 //
 // recovering says this check is itself the DOWN→UP transition. Its own event
 // is the recovery the outage is owed, so settling must not send another.
+//
+// A PENDING monitor has not settled in anything yet. Ending the flap there found
+// it "not up" and dropped the owed recovery, and the PENDING→UP that followed is
+// not a transition the dispatcher alerts on. The next check decides instead.
 func (e *Engine) settleFlapping(j *job, m domain.Monitor, status domain.MonitorStatus, recovering bool, message string, now time.Time) {
+	if status == domain.StatusPending {
+		return
+	}
 	e.mu.Lock()
 	if !j.flapping || len(j.flapEdges) == 0 || now.Sub(j.flapEdges[len(j.flapEdges)-1]) < e.flapWindow {
 		e.mu.Unlock()

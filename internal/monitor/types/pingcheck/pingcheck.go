@@ -9,6 +9,7 @@ package pingcheck
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"time"
@@ -129,10 +130,30 @@ func runPing(ctx context.Context, c Config) (stats, error) {
 		pinger.Timeout = remaining
 	}
 	pinger.Interval = probeInterval(pinger.Count, remaining)
-	if err := pinger.RunWithContext(ctx); err != nil {
+	return collect(ctx, pinger)
+}
+
+// pingRunner is the part of *probing.Pinger collect needs.
+type pingRunner interface {
+	RunWithContext(ctx context.Context) error
+	Statistics() *probing.Statistics
+}
+
+// collect runs the pinger and reads its statistics.
+//
+// pro-bing returns early only once EVERY reply is in, so a single lost packet
+// makes it run until time is up — and its own Timeout and the context's
+// deadline are the same instant. Whichever fired first decided the result: the
+// context winning turned one lost packet out of four into "context deadline
+// exceeded" and DOWN, whatever loss threshold the monitor had. The deadline is
+// the ordinary end of a run with loss, so the statistics are judged either
+// way. A cancelled check, or one that never sent anything, still is an error.
+func collect(ctx context.Context, p pingRunner) (stats, error) {
+	err := p.RunWithContext(ctx)
+	s := p.Statistics()
+	if err != nil && (!errors.Is(err, context.DeadlineExceeded) || s.PacketsSent == 0) {
 		return stats{}, fmt.Errorf("ping: %w", err)
 	}
-	s := pinger.Statistics()
 	return stats{
 		PacketsSent: s.PacketsSent,
 		PacketsRecv: s.PacketsRecv,
