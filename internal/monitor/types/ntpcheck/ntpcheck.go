@@ -197,7 +197,11 @@ func parseReply(p []byte, nonce [8]byte, t1, t4 time.Time, elapsed time.Duration
 	// measurement rather than T4 − T1, so a local clock step during the
 	// exchange cannot produce a negative or absurd delay.
 	r.offset = (t2.Sub(t1) + t3.Sub(t4)) / 2
-	r.rtt = max(elapsed-t3.Sub(t2), 0)
+	//
+	// Both server timestamps are whatever the server sent. The delay cannot be
+	// longer than the exchange itself, which a transmit time before the receive
+	// time would claim — by years, if one of them was left empty.
+	r.rtt = min(max(elapsed-t3.Sub(t2), 0), elapsed)
 	return r, nil
 }
 

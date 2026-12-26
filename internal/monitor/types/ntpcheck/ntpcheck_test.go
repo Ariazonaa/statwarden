@@ -272,3 +272,23 @@ func TestKissCodeNeverWritesRawBytes(t *testing.T) {
 		t.Errorf("kissCode with control bytes = %q, want hex", got)
 	}
 }
+
+// The delay is computed from two timestamps the server chose. A transmit time
+// before its receive time made it longer than the whole exchange took — years,
+// for a server that leaves one field empty — and overflowed the latency column.
+func TestTheDelayNeverExceedsTheExchange(t *testing.T) {
+	now := time.Date(2026, 7, 19, 12, 0, 0, 0, time.UTC)
+	nonce := [8]byte{1, 2, 3, 4, 5, 6, 7, 8}
+	var p [packetLen]byte
+	p[0] = protocolVersion4<<3 | modeServer
+	p[1] = 2
+	copy(p[24:32], nonce[:])
+	putNTP(p[40:48], now) // receive left at zero: read as 2036
+	r, err := parseReply(p[:], nonce, now, now, 20*time.Millisecond)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.rtt < 0 || r.rtt > 20*time.Millisecond {
+		t.Fatalf("delay = %s for an exchange of 20ms", r.rtt)
+	}
+}
