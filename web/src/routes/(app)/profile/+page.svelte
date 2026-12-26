@@ -655,14 +655,12 @@
 />
 
 <StepUpDialog
-	open={linkConfirmFor != null}
+	bind:open={() => linkConfirmFor != null, (v) => !v && (linkConfirmFor = undefined)}
 	title={t('profile.identityLinkTitle')}
 	intro={t('profile.identityLinkConfirmBody')}
 	confirmLabel={t('common.continue')}
 	onconfirm={async (c) => {
-		const pid = linkConfirmFor;
-		linkConfirmFor = undefined;
-		if (pid) await linkProvider(pid, c);
+		if (linkConfirmFor) await linkProvider(linkConfirmFor, c);
 	}}
 />
 
