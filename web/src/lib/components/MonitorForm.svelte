@@ -199,7 +199,7 @@
 		const e: Record<string, string> = {};
 		if (!name.trim()) e.name = t('monitorForm.nameRequired');
 		for (const f of spec.fields) {
-			if (!isFieldVisible(f, config)) continue;
+			if (!isFieldVisible(f, config, spec.fields)) continue;
 			if (f.required && !config[f.key])
 				e[`cfg_${f.key}`] = t('monitorForm.fieldRequired', { field: t(f.label) });
 		}

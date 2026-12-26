@@ -1186,8 +1186,15 @@ export const notificationTypeSpecs: NotificationTypeSpec[] = [
  * that "is this field rendered" and "is this field required" can never disagree
  * — a hidden required field that still blocks the save is unfixable from the UI.
  */
-export function isFieldVisible(f: FieldSpec, config: Record<string, unknown>): boolean {
+export function isFieldVisible(
+	f: FieldSpec,
+	config: Record<string, unknown>,
+	/** The type's spec. With it, a field also hides when the one controlling it is hidden. */
+	fields: FieldSpec[] = []
+): boolean {
 	if (!f.showIf) return true;
+	const controller = fields.find((x) => x.key === f.showIf!.key);
+	if (controller && !isFieldVisible(controller, config, fields)) return false;
 	const actual = config[f.showIf.key];
 	if (f.showIf.in) return f.showIf.in.includes(actual as string | number | boolean);
 	return actual === f.showIf.equals;
@@ -1299,7 +1306,7 @@ export function configFromForm(
 	for (const f of fields) {
 		// A field the user cannot see must not be sent: its value is stale the
 		// moment the controlling field moves away from the value that revealed it.
-		if (!isFieldVisible(f, form)) continue;
+		if (!isFieldVisible(f, form, fields)) continue;
 		const raw = form[f.key];
 		if (raw === undefined || raw === null) continue;
 		if (typeof raw === 'boolean') {

@@ -31,7 +31,7 @@
 		}
 	});
 
-	const visible = (f: FieldSpec) => isFieldVisible(f, config);
+	const visible = (f: FieldSpec) => isFieldVisible(f, config, fields);
 
 	const options = (f: FieldSpec) =>
 		(f.options ?? []).map((o) => ({ value: o.value, label: o.labelKey ? t(o.labelKey) : o.label }));

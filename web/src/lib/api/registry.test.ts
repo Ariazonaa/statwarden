@@ -181,6 +181,31 @@ describe('isFieldVisible', () => {
 	});
 });
 
+describe('chained showIf', () => {
+	const { fields } = specFor('snmp');
+	// What the form holds after switching a v3 monitor back to v2c.
+	const form = {
+		host: 'switch.example.com',
+		version: '2c',
+		community: 'public',
+		oid: '1.3.6.1.2.1.1.3.0',
+		security_level: 'authPriv',
+		auth_password: ''
+	};
+
+	it('hides a field whose controlling field is itself hidden', () => {
+		const authPassword = fields.find((f) => f.key === 'auth_password')!;
+		expect(isFieldVisible(authPassword, form, fields)).toBe(false);
+		expect(isFieldVisible(authPassword, { ...form, version: '3' }, fields)).toBe(true);
+	});
+
+	it('does not send it either', () => {
+		const out = configFromForm(fields, { ...form, auth_password: 'left-over' });
+		expect(out).not.toHaveProperty('auth_password');
+		expect(out).not.toHaveProperty('security_level');
+	});
+});
+
 describe('spec hygiene', () => {
 	const all = [...monitorTypeSpecs, ...notificationTypeSpecs];
 
