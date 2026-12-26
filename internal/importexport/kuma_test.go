@@ -101,3 +101,32 @@ func TestMapKumaInvalidJSON(t *testing.T) {
 		t.Fatal("expected error on invalid JSON")
 	}
 }
+
+// TestMapKumaRealExportShape uses the shape Kuma's own backup has rather than
+// a tidied-up one: a monitor's active flag is the raw 0/1 from SQLite, and a
+// channel's provider sits inside its config string, as in the database.
+func TestMapKumaRealExportShape(t *testing.T) {
+	res, err := MapKuma([]byte(`{
+		"version": "1.22.1",
+		"notificationList": [
+			{"id":1,"name":"Ops Slack","active":true,"isDefault":false,
+			 "config":"{\"name\":\"Ops Slack\",\"type\":\"slack\",\"slackwebhookURL\":\"https://example.com/hook\"}"}
+		],
+		"monitorList": [
+			{"id":1,"name":"Site","type":"http","url":"https://example.com","interval":60,"active":1,"upsideDown":false},
+			{"id":2,"name":"Paused","type":"ping","hostname":"example.com","port":null,"interval":60,"active":0}
+		]
+	}`))
+	if err != nil {
+		t.Fatalf("MapKuma: %v", err)
+	}
+	if len(res.Monitors) != 2 || !res.Monitors[0].Active || res.Monitors[1].Active {
+		t.Errorf("monitors = %+v, want Site active and Paused paused", res.Monitors)
+	}
+	if len(res.Notifications) != 1 || res.Notifications[0].Type != "slack" {
+		t.Errorf("notifications = %+v, want the Slack channel", res.Notifications)
+	}
+	if len(res.Warnings) != 0 {
+		t.Errorf("warnings = %q, want none", res.Warnings)
+	}
+}
