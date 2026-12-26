@@ -21,15 +21,23 @@
 	let error = $state<string | undefined>(undefined);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
+	// The newest request; an older answer must not replace a newer page.
+	let seq = 0;
+
 	async function load(at = offset) {
+		const mine = ++seq;
+		// A scheduled refresh is for page 1, and this call answers or outdates it.
+		clearTimeout(timer);
 		try {
 			const page = await api.monitorEvents({ limit: PAGE, offset: at });
+			if (mine !== seq) return;
 			items = page.items;
 			total = page.total;
 			offset = at;
 			error = undefined;
 			loaded = true;
 		} catch (err) {
+			if (mine !== seq) return;
 			// Keep whatever was showing; a failed refresh is not "no events".
 			error = problemMessage(err) ?? t('events.loadError');
 		}
