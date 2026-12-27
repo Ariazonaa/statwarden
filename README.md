@@ -5,8 +5,15 @@
 <h1 align="center">Statwarden</h1>
 
 <p align="center">
-  <strong>Self-hosted uptime monitoring for teams.</strong><br>
-  One Go binary · PostgreSQL · a fast dashboard you already know how to use
+  <strong>Self-hosted uptime monitoring for teams. An alternative to Uptime Kuma.</strong><br>
+  Users and roles, single sign-on, REST API and SLA reports. Imports your Uptime Kuma monitors.
+</p>
+
+<p align="center">
+  <a href="#quick-start"><strong>Quick start</strong></a> ·
+  <a href="#coming-from-uptime-kuma">Coming from Uptime Kuma</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="./docs/deployment.md">Deployment</a>
 </p>
 
 <p align="center">
@@ -21,42 +28,13 @@
   <img src="docs/screenshots/dashboard.png" alt="Statwarden dashboard: monitor list with per-check status bars, quick stats and the event log" width="100%">
 </p>
 
-Statwarden watches your websites, APIs, databases and servers and tells the right people when something
-breaks — with the things a shared monitoring setup needs and single-user tools leave out: users and
-roles, SSO, a real REST API, an audit trail and SLA reports.
+Statwarden watches your websites, APIs, databases and servers and tells the right people when something breaks. It has
+what a shared setup needs and single-user tools leave out: users and roles, SSO, a real REST API, an audit log and SLA
+reports. It runs as one Go binary with a PostgreSQL database.
 
-> **Status:** early but in daily production use by the author. Versions follow [SemVer](https://semver.org);
-> while the major version is `0`, minor releases may still change behaviour — see [CHANGELOG.md](./CHANGELOG.md).
-> Bugs and planned work live in [GitHub issues](https://github.com/Ariazonaa/statwarden/issues).
-
-## Why
-
-[Uptime Kuma](https://github.com/louislam/uptime-kuma) is excellent for one person watching their own services. Statwarden keeps its familiar layout — monitor list on the left, per-check status bars, quick stats and an event log — and adds what a team needs:
-
-- **Users, roles, SSO.** Admin / user / viewer, OIDC single sign-on, TOTP two-factor, scoped and expiring API keys.
-- **A documented REST API.** Everything the UI does, under `/api/v1`, described by an OpenAPI 3.1 document that a test keeps in sync with the router.
-- **PostgreSQL.** Hourly and daily roll-ups, p50/p95/p99, uptime over a year without reading a year of raw checks.
-- **Alerting that does not spam.** Retries, recovery checks, flapping damping, escalation, resend, maintenance windows.
-- **Accountability.** Audit log with CSV export and SIEM forwarding, signed outbound webhooks, recycle bin for deleted monitors.
-- **Reports.** SLA reports as CSV and PDF, response-time anomaly detection.
-- **Moving over is one upload.** The Uptime Kuma importer reads a Kuma SQLite database or JSON export.
-
-**19 monitor types** — HTTP(S) with keyword / JSON path / header assertions, WebSocket, TCP, UDP, Ping, DNS, NTP, SNMP, RADIUS, TLS certificate, PostgreSQL, MySQL/MariaDB, MongoDB, Redis, Docker, gRPC, MQTT, Steam, Push — and **19 notification channels**, including Slack, Discord, Teams, Telegram, Matrix, Signal, ntfy, Gotify, Pushover, PagerDuty, Opsgenie, e-mail, web push and Apprise for everything else.
-
-Public **status pages** with incidents, post-mortems, custom domains, password protection and a multi-year availability archive.
-
-## Screenshots
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/monitor.png" alt="Monitor detail with status bar, key figures and response-time chart"><br><sub><b>Monitor detail</b> — per-check bar, uptime over 24 h / 30 d / 1 y, certificate expiry, response time</sub></td>
-    <td width="50%"><img src="docs/screenshots/settings.png" alt="Settings with section menu"><br><sub><b>Settings</b> — sessions, scoped API keys, webhooks, import &amp; export, SLA reports</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/status-page.png" alt="Public status page with maintenance, incidents and component uptime"><br><sub><b>Public status page</b> — maintenance, incidents with updates, post-mortems, 90-day bars</sub></td>
-    <td width="50%" align="center"><img src="docs/screenshots/mobile.png" width="260" alt="Monitor list on a phone"><br><sub><b>On a phone</b> — the same list with a bottom navigation bar</sub></td>
-  </tr>
-</table>
+> **Status:** early, but in daily production use by the author. While the version starts with `0`, minor releases may still
+> change behavior, see [CHANGELOG.md](./CHANGELOG.md). Bugs and plans are in the
+> [issues](https://github.com/Ariazonaa/statwarden/issues).
 
 ## Quick start
 
@@ -75,7 +53,47 @@ setup token, which the server prints in its log while no account exists:
 docker compose logs statwarden | grep "setup token"
 ```
 
-Production notes — reverse proxies, backups, TLS, bare-metal systemd — are in [docs/deployment.md](./docs/deployment.md).
+Reverse proxies, backups, TLS and running without Docker are covered in [docs/deployment.md](./docs/deployment.md).
+
+## Coming from Uptime Kuma
+
+[Uptime Kuma](https://github.com/louislam/uptime-kuma) is excellent for one person watching their own services. Statwarden
+keeps its familiar layout, with the monitor list on the left, status bars per check, quick stats and an event log.
+
+**Moving over is one upload:** choose your `kuma.db` under **Settings › Import & export**. Statwarden takes over monitors,
+tags and which channel belongs to which monitor, as far as both sides support it. An old JSON export works too.
+
+What it adds:
+
+- **Users, roles, SSO:** admin, user and viewer, OIDC single sign-on, two-factor sign-in, API keys with limited rights and
+  an expiry date
+- **A documented REST API:** everything the interface does, under `/api/v1`, described in an OpenAPI 3.1 document
+- **PostgreSQL:** hourly and daily summaries, p50/p95/p99, and uptime over a year without reading a year of raw checks
+- **Alerts that do not spam:** retries, recovery checks, damping for services that flap, escalation, reminders and
+  maintenance windows
+- **Traceability:** audit log with CSV export and SIEM forwarding, signed webhooks, recycle bin for deleted monitors
+- **Reports:** SLA reports as CSV and PDF, and detection of unusual response times
+
+## What it can check and whom it can tell
+
+**19 monitor types:** HTTP(S) with keyword / JSON path / header assertions, WebSocket, TCP, UDP, Ping, DNS, NTP, SNMP, RADIUS, TLS certificate, PostgreSQL, MySQL/MariaDB, MongoDB, Redis, Docker, gRPC, MQTT, Steam, Push.
+
+**19 notification channels**, including Slack, Discord, Teams, Telegram, Matrix, Signal, ntfy, Gotify, Pushover, PagerDuty, Opsgenie, e-mail, web push and Apprise for everything else.
+
+Public **status pages** with incidents, post-mortems, custom domains, password protection and a multi-year availability archive.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/monitor.png" alt="Monitor detail with status bar, key figures and response-time chart"><br><sub><b>Monitor detail</b>: per-check bar, uptime over 24 h / 30 d / 1 y, certificate expiry, response time</sub></td>
+    <td width="50%"><img src="docs/screenshots/settings.png" alt="Settings with section menu"><br><sub><b>Settings</b>: sessions, scoped API keys, webhooks, import &amp; export, SLA reports</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/status-page.png" alt="Public status page with maintenance, incidents and component uptime"><br><sub><b>Public status page</b>: maintenance, incidents with updates, post-mortems, 90-day bars</sub></td>
+    <td width="50%" align="center"><img src="docs/screenshots/mobile.png" width="260" alt="Monitor list on a phone"><br><sub><b>On a phone</b>: the same list with a bottom navigation bar</sub></td>
+  </tr>
+</table>
 
 ## Stack
 
