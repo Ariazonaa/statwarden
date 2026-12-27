@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-27
+
 ### Security
 
 - A login, API key, password change or e-mail change checked against the old password no longer survives a password reset that finishes at the same moment.
