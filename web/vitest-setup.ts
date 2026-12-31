@@ -4,7 +4,7 @@
 import '@testing-library/jest-dom/vitest';
 
 // jsdom ships no matchMedia, and the theme store and the motion presets both
-// read one at module scope — importing $lib/design-system would throw without
+// read one at module scope — importing #lib/design-system would throw without
 // this. Reports "no preference" for every query, which is the default the
 // components are designed around.
 if (!window.matchMedia) {

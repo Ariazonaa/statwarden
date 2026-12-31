@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import LoadFailed from '$lib/components/LoadFailed.svelte';
+	import LoadFailed from '#lib/components/LoadFailed.svelte';
 	import {
 		api,
 		configFromForm,
@@ -8,11 +8,11 @@
 		notificationTypeSpecs,
 		problemMessage,
 		type Notification
-	} from '$lib/api';
-	import { session } from '$lib/stores/session.svelte';
-	import RelativeTime from '$lib/components/RelativeTime.svelte';
-	import ConfigFields from '$lib/components/ConfigFields.svelte';
-	import { t } from '$lib/i18n';
+	} from '#lib/api/index.ts';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import RelativeTime from '#lib/components/RelativeTime.svelte';
+	import ConfigFields from '#lib/components/ConfigFields.svelte';
+	import { t } from '#lib/i18n/index.ts';
 	import {
 		EmptyState,
 		GlassPanel,
@@ -23,7 +23,7 @@
 		Skeleton,
 		TextField,
 		toast
-	} from '$lib/design-system';
+	} from '#lib/design-system/index.ts';
 
 	let items = $state<Notification[]>([]);
 	let loaded = $state(false);

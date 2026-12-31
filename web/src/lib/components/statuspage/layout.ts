@@ -1,7 +1,7 @@
 // Pure model helpers for the status-page layout editor. These live in a plain
 // module rather than in LayoutSorter.svelte because a runes-mode instance
 // `export` is a component-instance export, not an importable binding.
-import type { StatusPageLayoutOrder } from '$lib/api';
+import type { StatusPageLayoutOrder } from '#lib/api/index.ts';
 
 /** One droppable column of the layout editor. containers[0] is always the
  *  ungrouped pseudo-group and carries id === null. */

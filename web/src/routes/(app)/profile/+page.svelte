@@ -13,13 +13,13 @@
 		type OidcProvider,
 		type StepUpConfirmation,
 		type TotpEnrollment
-	} from '$lib/api';
-	import RelativeTime from '$lib/components/RelativeTime.svelte';
-	import QrCode from '$lib/components/QrCode.svelte';
-	import StepUpDialog from '$lib/components/StepUpDialog.svelte';
-	import SettingsShell, { type SettingsSection } from '$lib/components/shell/SettingsShell.svelte';
-	import { session } from '$lib/stores/session.svelte';
-	import { t } from '$lib/i18n';
+	} from '#lib/api/index.ts';
+	import RelativeTime from '#lib/components/RelativeTime.svelte';
+	import QrCode from '#lib/components/QrCode.svelte';
+	import StepUpDialog from '#lib/components/StepUpDialog.svelte';
+	import SettingsShell, { type SettingsSection } from '#lib/components/shell/SettingsShell.svelte';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import {
 		Avatar,
 		GlassCard,
@@ -29,7 +29,7 @@
 		Skeleton,
 		TextField,
 		toast
-	} from '$lib/design-system';
+	} from '#lib/design-system/index.ts';
 
 	/**
 	 * The menu. "Linked sign-ins" only exists while an SSO provider is

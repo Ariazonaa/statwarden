@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Renders one monitor-type or notification-type config schema from
-	// $lib/api/registry.ts. Both the monitor form and the notification channel
+	// #lib/api/registry.ts. Both the monitor form and the notification channel
 	// editor mount this, so a widget the registry needs (selects, toggles, the
 	// list/map/JSON shapes) exists in exactly one place and cannot be present in
 	// one form and missing from the other.
@@ -8,9 +8,9 @@
 	// `config` holds FORM state, not wire state: shaped fields (arrays, maps,
 	// JSON) live here as the text the user is editing. `configFromForm` converts
 	// on submit — nothing here should post `config` directly.
-	import { isFieldVisible, type FieldSpec } from '$lib/api';
-	import { t } from '$lib/i18n';
-	import { Select, TextArea, TextField, PillToggle } from '$lib/design-system';
+	import { isFieldVisible, type FieldSpec } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { Select, TextArea, TextField, PillToggle } from '#lib/design-system/index.ts';
 
 	let {
 		fields,

@@ -16,13 +16,13 @@
 		type IncidentStatus,
 		type IncidentSeverity,
 		type Monitor
-	} from '$lib/api';
-	import LayoutSorter from '$lib/components/statuspage/LayoutSorter.svelte';
-	import Postmortem from '$lib/components/statuspage/Postmortem.svelte';
-	import { postmortemTemplate } from '$lib/components/statuspage/postmortem';
-	import type { Container } from '$lib/components/statuspage/layout';
-	import { session } from '$lib/stores/session.svelte';
-	import { t } from '$lib/i18n';
+	} from '#lib/api/index.ts';
+	import LayoutSorter from '#lib/components/statuspage/LayoutSorter.svelte';
+	import Postmortem from '#lib/components/statuspage/Postmortem.svelte';
+	import { postmortemTemplate } from '#lib/components/statuspage/postmortem.ts';
+	import type { Container } from '#lib/components/statuspage/layout.ts';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import {
 		Checkbox,
 		ColorField,
@@ -37,7 +37,7 @@
 		TextArea,
 		TextField,
 		toast
-	} from '$lib/design-system';
+	} from '#lib/design-system/index.ts';
 
 	let pages = $state<StatusPage[]>([]);
 	let allMonitors = $state<Monitor[]>([]);

@@ -2,10 +2,10 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { api, problemMessage, problemStatus, type Monitor } from '$lib/api';
-	import MonitorForm from '$lib/components/MonitorForm.svelte';
-	import { t } from '$lib/i18n';
-	import { EmptyState, PillButton, Skeleton, toast } from '$lib/design-system';
+	import { api, problemMessage, problemStatus, type Monitor } from '#lib/api/index.ts';
+	import MonitorForm from '#lib/components/MonitorForm.svelte';
+	import { t } from '#lib/i18n/index.ts';
+	import { EmptyState, PillButton, Skeleton, toast } from '#lib/design-system/index.ts';
 
 	const id = page.params.id ?? '';
 	let monitor = $state<Monitor | undefined>(undefined);

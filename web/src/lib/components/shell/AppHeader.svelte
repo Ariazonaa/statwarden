@@ -9,10 +9,10 @@
 	// over the primary destinations.
 	import { fly } from 'svelte/transition';
 	import { page } from '$app/state';
-	import { session } from '$lib/stores/session.svelte';
+	import { session } from '#lib/stores/session.svelte.ts';
 	import { navEntries } from './nav';
-	import { t } from '$lib/i18n';
-	import { Avatar, BrandMark, Kbd, safeDuration } from '$lib/design-system';
+	import { t } from '#lib/i18n/index.ts';
+	import { Avatar, BrandMark, Kbd, safeDuration } from '#lib/design-system/index.ts';
 
 	let { onpalette }: { onpalette: () => void } = $props();
 

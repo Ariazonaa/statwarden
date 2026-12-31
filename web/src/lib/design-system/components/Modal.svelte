@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
+	import { t } from '#lib/i18n/index.ts';
 	// Adaptive modal: centred glass dialog on desktop, bottom sheet
 	// (with grab handle) on small screens. Focus is trapped; Escape and
 	// scrim click dismiss.

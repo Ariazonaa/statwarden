@@ -9,7 +9,7 @@
  * re-evaluated per test.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Monitor } from '$lib/api';
+import type { Monitor } from '#lib/api/index.ts';
 
 class FakeWebSocket {
 	static instances: FakeWebSocket[] = [];
@@ -71,9 +71,9 @@ beforeEach(async () => {
 	vi.stubEnv('VITE_USE_MOCK', 'false');
 	vi.useFakeTimers();
 	vi.resetModules();
-	({ ws } = await import('$lib/ws/store.svelte'));
+	({ ws } = await import('#lib/ws/store.svelte.ts'));
 	({ monitors } = await import('./monitors.svelte'));
-	({ api } = await import('$lib/api'));
+	({ api } = await import('#lib/api/index.ts'));
 });
 
 afterEach(() => {
@@ -154,8 +154,8 @@ describe('monitors live reconciliation', () => {
 	});
 
 	it('announces an outage and a recovery in the selected language', async () => {
-		const { i18n } = await import('$lib/i18n');
-		const { toast } = await import('$lib/design-system');
+		const { i18n } = await import('#lib/i18n/index.ts');
+		const { toast } = await import('#lib/design-system/index.ts');
 		i18n.setLocale('de', { persist: false });
 		const error = vi.spyOn(toast, 'error').mockImplementation(() => 0 as never);
 		const success = vi.spyOn(toast, 'success').mockImplementation(() => 0 as never);

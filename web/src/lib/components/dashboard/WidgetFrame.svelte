@@ -12,8 +12,8 @@
 	 * and why the up/down buttons drive the same reorder the drop does.
 	 */
 	import type { Snippet } from 'svelte';
-	import { t } from '$lib/i18n';
-	import type { WidgetType, WidgetWidth } from '$lib/dashboard/layout';
+	import { t } from '#lib/i18n/index.ts';
+	import type { WidgetType, WidgetWidth } from '#lib/dashboard/layout.ts';
 
 	interface Props {
 		type: WidgetType;

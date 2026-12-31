@@ -5,8 +5,8 @@
 	// whether one is set — so it can be seen exactly once: right after it is
 	// generated here and before it is saved. That is why generating does not save
 	// on its own; the operator copies the value into the receiver first.
-	import { GlassCard, PillButton, TextField, toast } from '$lib/design-system';
-	import { t } from '$lib/i18n';
+	import { GlassCard, PillButton, TextField, toast } from '#lib/design-system/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	interface Props {
 		title: string;

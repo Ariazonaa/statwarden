@@ -1,11 +1,17 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import LoadFailed from '$lib/components/LoadFailed.svelte';
-	import { api, auditLogExportUrl, type AuditEntry } from '$lib/api';
-	import RelativeTime from '$lib/components/RelativeTime.svelte';
-	import { session } from '$lib/stores/session.svelte';
-	import { t } from '$lib/i18n';
-	import { EmptyState, GlassPanel, PillSearchField, Select, Skeleton } from '$lib/design-system';
+	import LoadFailed from '#lib/components/LoadFailed.svelte';
+	import { api, auditLogExportUrl, type AuditEntry } from '#lib/api/index.ts';
+	import RelativeTime from '#lib/components/RelativeTime.svelte';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import {
+		EmptyState,
+		GlassPanel,
+		PillSearchField,
+		Select,
+		Skeleton
+	} from '#lib/design-system/index.ts';
 
 	let items = $state<AuditEntry[]>([]);
 	let loaded = $state(false);

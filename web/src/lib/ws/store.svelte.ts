@@ -9,14 +9,14 @@
  * backend, we bridge the in-memory mockBus instead of opening a real socket,
  * so live updates work identically in development.
  */
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import {
 	USE_MOCK,
 	reportUnauthorized,
 	wsHeartbeatFromWire,
 	wsStateChangeFromWire
-} from '$lib/api/client';
-import { mockBus } from '$lib/api/mock';
+} from '#lib/api/client.ts';
+import { mockBus } from '#lib/api/mock.ts';
 
 export type WsMessageType =
 	'heartbeat' | 'state_change' | 'subscribe' | 'unsubscribe' | 'ping' | 'pong';

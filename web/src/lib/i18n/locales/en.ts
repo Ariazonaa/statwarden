@@ -528,7 +528,7 @@ export const en = {
 	'monitorForm.intervalMinutes': '{n} minutes',
 	'monitorForm.intervalHour': '1 hour',
 
-	// ---- Monitor types (see $lib/api/registry.ts) ----
+	// ---- Monitor types (see #lib/api/registry.ts) ----
 	'monitorType.http': 'HTTP(S)',
 	'monitorType.http.desc': 'Request a URL and treat a successful response as up.',
 	'monitorType.websocket': 'WebSocket',

@@ -11,7 +11,7 @@
  * Deliberately NOT persisted: a filter that survives a reload is a filter
  * that hides monitors from someone who forgot they set it.
  */
-import type { MonitorStatus } from '$lib/api';
+import type { MonitorStatus } from '#lib/api/index.ts';
 
 export type ListSort = 'status' | 'name' | 'latency' | 'uptime' | 'created' | 'manual';
 

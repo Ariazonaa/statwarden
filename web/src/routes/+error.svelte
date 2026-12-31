@@ -12,9 +12,9 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { session } from '$lib/stores/session.svelte';
-	import { t } from '$lib/i18n';
-	import { BrandMark, GlassPanel, PillButton } from '$lib/design-system';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { BrandMark, GlassPanel, PillButton } from '#lib/design-system/index.ts';
 
 	// The error page gets no props: SvelteKit exposes the status on page state.
 	const status = $derived(page.status);

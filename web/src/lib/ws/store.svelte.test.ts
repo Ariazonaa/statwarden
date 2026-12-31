@@ -162,7 +162,7 @@ describe('ws session loss', () => {
 	async function watchUnauthorized() {
 		// Same module instance the freshly imported store uses (resetModules ran
 		// in beforeEach, and the store pulled client in with it).
-		const { onUnauthorized } = await import('$lib/api/client');
+		const { onUnauthorized } = await import('#lib/api/client.ts');
 		const expired = vi.fn();
 		onUnauthorized(expired);
 		return expired;

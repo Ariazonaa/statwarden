@@ -2,11 +2,11 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { api, problemMessage, problemStatus, USE_MOCK } from '$lib/api';
-	import type { OidcProvider } from '$lib/api';
-	import { session } from '$lib/stores/session.svelte';
-	import { t, type MessageKey } from '$lib/i18n';
-	import { BrandMark, GlassPanel, PillButton, TextField, toast } from '$lib/design-system';
+	import { api, problemMessage, problemStatus, USE_MOCK } from '#lib/api/index.ts';
+	import type { OidcProvider } from '#lib/api/index.ts';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import { t, type MessageKey } from '#lib/i18n/index.ts';
+	import { BrandMark, GlassPanel, PillButton, TextField, toast } from '#lib/design-system/index.ts';
 
 	let username = $state('');
 	let password = $state('');

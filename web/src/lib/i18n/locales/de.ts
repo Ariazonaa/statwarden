@@ -536,7 +536,7 @@ export const de: Messages = {
 	'monitorForm.intervalMinutes': '{n} Minuten',
 	'monitorForm.intervalHour': '1 Stunde',
 
-	// ---- Monitortypen (siehe $lib/api/registry.ts) ----
+	// ---- Monitortypen (siehe #lib/api/registry.ts) ----
 	'monitorType.http': 'HTTP(S)',
 	'monitorType.http.desc': 'Ruft eine URL auf und wertet eine erfolgreiche Antwort als „aktiv“.',
 	'monitorType.websocket': 'WebSocket',

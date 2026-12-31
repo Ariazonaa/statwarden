@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { page } from '$app/state';
-	import { AppBackground, ToastHost } from '$lib/design-system';
+	import { AppBackground, ToastHost } from '#lib/design-system/index.ts';
 
 	let { children } = $props();
 

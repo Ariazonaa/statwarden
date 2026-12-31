@@ -10,7 +10,7 @@
 	import { untrack } from 'svelte';
 	import LayoutSorter from './LayoutSorter.svelte';
 	import type { Container } from './layout';
-	import type { StatusPageLayoutOrder } from '$lib/api';
+	import type { StatusPageLayoutOrder } from '#lib/api/index.ts';
 
 	interface Props {
 		initial: Container[];

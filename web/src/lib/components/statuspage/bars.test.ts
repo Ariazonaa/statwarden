@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bucketLabelKey, bucketTone, type BucketStatus } from './bars';
-import { en } from '$lib/i18n/locales/en';
-import { de } from '$lib/i18n/locales/de';
+import { en } from '#lib/i18n/locales/en.ts';
+import { de } from '#lib/i18n/locales/de.ts';
 
 // Every value buildBars in the Go API can put on a bucket.
 const ALL: BucketStatus[] = ['up', 'down', 'degraded', 'none'];

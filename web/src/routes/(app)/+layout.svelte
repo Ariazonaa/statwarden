@@ -6,16 +6,16 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { session } from '$lib/stores/session.svelte';
-	import { monitors } from '$lib/stores/monitors.svelte';
-	import { prefs } from '$lib/stores/prefs.svelte';
-	import { ws } from '$lib/ws/store.svelte';
-	import { navEntries } from '$lib/components/shell/nav';
-	import { t } from '$lib/i18n';
-	import AppHeader from '$lib/components/shell/AppHeader.svelte';
-	import BottomNav from '$lib/components/shell/BottomNav.svelte';
-	import ConnectionBanner from '$lib/components/shell/ConnectionBanner.svelte';
-	import { CommandPalette, Kbd, Modal, theme, type Command } from '$lib/design-system';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import { monitors } from '#lib/stores/monitors.svelte.ts';
+	import { prefs } from '#lib/stores/prefs.svelte.ts';
+	import { ws } from '#lib/ws/store.svelte.ts';
+	import { navEntries } from '#lib/components/shell/nav.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import AppHeader from '#lib/components/shell/AppHeader.svelte';
+	import BottomNav from '#lib/components/shell/BottomNav.svelte';
+	import ConnectionBanner from '#lib/components/shell/ConnectionBanner.svelte';
+	import { CommandPalette, Kbd, Modal, theme, type Command } from '#lib/design-system/index.ts';
 
 	let { children } = $props();
 

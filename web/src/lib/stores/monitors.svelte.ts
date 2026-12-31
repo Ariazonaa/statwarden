@@ -11,10 +11,10 @@ import {
 	type Monitor,
 	type MonitorStatus,
 	type StateEvent
-} from '$lib/api';
-import { ws, type WsEnvelope } from '$lib/ws/store.svelte';
-import { toast } from '$lib/design-system';
-import { t } from '$lib/i18n';
+} from '#lib/api/index.ts';
+import { ws, type WsEnvelope } from '#lib/ws/store.svelte.ts';
+import { toast } from '#lib/design-system/index.ts';
+import { t } from '#lib/i18n/index.ts';
 
 interface HeartbeatData extends Heartbeat {}
 interface StateChangeData {

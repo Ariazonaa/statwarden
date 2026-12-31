@@ -14,10 +14,16 @@
 	 */
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { api, problemStatus } from '$lib/api';
-	import type { PublicHistory } from '$lib/api/types';
-	import { t, i18n, formatUptime, type Locale } from '$lib/i18n';
-	import { GlassCard, PillButton, SegmentedControl, Skeleton, TextField } from '$lib/design-system';
+	import { api, problemStatus } from '#lib/api/index.ts';
+	import type { PublicHistory } from '#lib/api/types.ts';
+	import { t, i18n, formatUptime, type Locale } from '#lib/i18n/index.ts';
+	import {
+		GlassCard,
+		PillButton,
+		SegmentedControl,
+		Skeleton,
+		TextField
+	} from '#lib/design-system/index.ts';
 
 	const slug = $derived(page.params.slug ?? '');
 

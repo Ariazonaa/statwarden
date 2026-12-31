@@ -6,11 +6,11 @@
 	// first page is showing: someone reading page 3 must not have the rows
 	// shift under them because something went down meanwhile.
 	import { onMount } from 'svelte';
-	import { api, problemMessage, type MonitorEvent } from '$lib/api';
-	import { monitors } from '$lib/stores/monitors.svelte';
-	import { ws } from '$lib/ws/store.svelte';
-	import { t, formatDateTime } from '$lib/i18n';
-	import { PillButton, Skeleton, StatusPill } from '$lib/design-system';
+	import { api, problemMessage, type MonitorEvent } from '#lib/api/index.ts';
+	import { monitors } from '#lib/stores/monitors.svelte.ts';
+	import { ws } from '#lib/ws/store.svelte.ts';
+	import { t, formatDateTime } from '#lib/i18n/index.ts';
+	import { PillButton, Skeleton, StatusPill } from '#lib/design-system/index.ts';
 
 	const PAGE = 25;
 

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import LoadFailed from '$lib/components/LoadFailed.svelte';
-	import { api, problemMessage, type Tag } from '$lib/api';
-	import { session } from '$lib/stores/session.svelte';
-	import { t } from '$lib/i18n';
+	import LoadFailed from '#lib/components/LoadFailed.svelte';
+	import { api, problemMessage, type Tag } from '#lib/api/index.ts';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import {
 		EmptyState,
 		GlassPanel,
@@ -12,7 +12,7 @@
 		Skeleton,
 		TextField,
 		toast
-	} from '$lib/design-system';
+	} from '#lib/design-system/index.ts';
 
 	let items = $state<Tag[]>([]);
 	let loaded = $state(false);

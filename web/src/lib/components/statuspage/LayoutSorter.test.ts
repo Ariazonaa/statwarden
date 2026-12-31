@@ -10,7 +10,7 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { tick } from 'svelte';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import type { StatusPageLayoutOrder } from '$lib/api';
+import type { StatusPageLayoutOrder } from '#lib/api/index.ts';
 import LayoutSorterHarness from './LayoutSorterHarness.svelte';
 import type { Container } from './layout';
 

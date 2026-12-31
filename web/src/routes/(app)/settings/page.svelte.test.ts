@@ -17,14 +17,14 @@ vi.mock('$app/state', () => ({
 }));
 
 const fail = () => Promise.reject({ title: 'Error', status: 503, detail: 'store unavailable' });
-vi.mock('$lib/api', async (importOriginal) => {
-	const real = await importOriginal<typeof import('$lib/api')>();
+vi.mock('#lib/api/index.ts', async (importOriginal) => {
+	const real = await importOriginal<typeof import('#lib/api/index.ts')>();
 	return { ...real, api: { ...real.api, revokeApiKey: fail, revokeSession: fail } };
 });
 
-const { i18n } = await import('$lib/i18n');
-const { toast } = await import('$lib/design-system');
-const { session } = await import('$lib/stores/session.svelte');
+const { i18n } = await import('#lib/i18n/index.ts');
+const { toast } = await import('#lib/design-system/index.ts');
+const { session } = await import('#lib/stores/session.svelte.ts');
 const { default: Page } = await import('./+page.svelte');
 
 beforeEach(() => {

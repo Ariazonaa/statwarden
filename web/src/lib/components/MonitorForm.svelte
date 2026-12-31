@@ -16,9 +16,9 @@
 		type MonitorGroup,
 		type Notification,
 		type Tag
-	} from '$lib/api';
-	import { monitors } from '$lib/stores/monitors.svelte';
-	import { t } from '$lib/i18n';
+	} from '#lib/api/index.ts';
+	import { monitors } from '#lib/stores/monitors.svelte.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import ConfigFields from './ConfigFields.svelte';
 	import {
 		Checkbox,
@@ -29,8 +29,8 @@
 		TextArea,
 		TextField,
 		toast
-	} from '$lib/design-system';
-	import { rememberPushToken } from '$lib/util/push';
+	} from '#lib/design-system/index.ts';
+	import { rememberPushToken } from '#lib/util/push.ts';
 
 	let {
 		existing,

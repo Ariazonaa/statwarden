@@ -5,17 +5,17 @@
  */
 import { expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import type { Monitor } from '$lib/api';
-import type { WsEnvelope } from '$lib/ws/store.svelte';
+import type { Monitor } from '#lib/api/index.ts';
+import type { WsEnvelope } from '#lib/ws/store.svelte.ts';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
 vi.mock('$app/state', () => ({
 	page: { url: new URL('http://localhost/monitors/1'), params: { id: '1' } }
 }));
-vi.mock('$lib/design-system/charts/LineChart.svelte', () => ({ default: () => {} }));
+vi.mock('#lib/design-system/charts/LineChart.svelte', () => ({ default: () => {} }));
 
 const handlers = new Set<(env: WsEnvelope) => void>();
-vi.mock('$lib/ws/store.svelte', () => ({
+vi.mock('#lib/ws/store.svelte.ts', () => ({
 	ws: {
 		on: (h: (env: WsEnvelope) => void) => {
 			handlers.add(h);
@@ -42,8 +42,8 @@ const monitor = (over: Partial<Monitor> = {}): Monitor =>
 		...over
 	}) as unknown as Monitor;
 
-vi.mock('$lib/api', async (importOriginal) => {
-	const real = await importOriginal<typeof import('$lib/api')>();
+vi.mock('#lib/api/index.ts', async (importOriginal) => {
+	const real = await importOriginal<typeof import('#lib/api/index.ts')>();
 	return {
 		...real,
 		api: {
@@ -60,9 +60,9 @@ vi.mock('$lib/api', async (importOriginal) => {
 	};
 });
 
-const { i18n } = await import('$lib/i18n');
-const { session } = await import('$lib/stores/session.svelte');
-const { monitors } = await import('$lib/stores/monitors.svelte');
+const { i18n } = await import('#lib/i18n/index.ts');
+const { session } = await import('#lib/stores/session.svelte.ts');
+const { monitors } = await import('#lib/stores/monitors.svelte.ts');
 const { default: Page } = await import('./+page.svelte');
 
 it('counts a check once in the list after the monitor was paused and resumed', async () => {

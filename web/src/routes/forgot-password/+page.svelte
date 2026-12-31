@@ -9,9 +9,9 @@
 	// reports "no such user". The only errors it can surface are transport
 	// failures and the rate limiter.
 	import { goto } from '$app/navigation';
-	import { api, problemStatus, problemMessage } from '$lib/api';
-	import { t } from '$lib/i18n';
-	import { GlassPanel, PillButton, TextField } from '$lib/design-system';
+	import { api, problemStatus, problemMessage } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { GlassPanel, PillButton, TextField } from '#lib/design-system/index.ts';
 
 	let email = $state('');
 	let loading = $state(false);

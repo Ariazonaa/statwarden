@@ -4,8 +4,8 @@
 	// keep it beside the content), add, and settings. Hidden from 768px up,
 	// where the header links and the persistent list cover the same ground.
 	import { page } from '$app/state';
-	import { session } from '$lib/stores/session.svelte';
-	import { t, type MessageKey } from '$lib/i18n';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import { t, type MessageKey } from '#lib/i18n/index.ts';
 
 	interface Item {
 		href: string;

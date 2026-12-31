@@ -13,9 +13,9 @@
 	 * — the server derives the list from `cert_info`, so a plain TCP monitor is
 	 * absent rather than listed as "unknown".
 	 */
-	import type { CertificateRow } from '$lib/api';
-	import { t } from '$lib/i18n';
-	import { EmptyState, Skeleton } from '$lib/design-system';
+	import type { CertificateRow } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { EmptyState, Skeleton } from '#lib/design-system/index.ts';
 
 	interface Props {
 		rows: CertificateRow[];

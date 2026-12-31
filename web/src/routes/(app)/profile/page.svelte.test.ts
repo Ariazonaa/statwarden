@@ -12,8 +12,8 @@ vi.mock('$app/state', () => ({
 }));
 
 const linkOidc = vi.fn();
-vi.mock('$lib/api', async (importOriginal) => {
-	const real = await importOriginal<typeof import('$lib/api')>();
+vi.mock('#lib/api/index.ts', async (importOriginal) => {
+	const real = await importOriginal<typeof import('#lib/api/index.ts')>();
 	return {
 		...real,
 		api: {
@@ -25,8 +25,8 @@ vi.mock('$lib/api', async (importOriginal) => {
 	};
 });
 
-const { i18n } = await import('$lib/i18n');
-const { session } = await import('$lib/stores/session.svelte');
+const { i18n } = await import('#lib/i18n/index.ts');
+const { session } = await import('#lib/stores/session.svelte.ts');
 const { default: Page } = await import('./+page.svelte');
 
 beforeEach(() => {

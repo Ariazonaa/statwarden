@@ -5,7 +5,7 @@
  */
 import { expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import type { Notification } from '$lib/api';
+import type { Notification } from '#lib/api/index.ts';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
@@ -15,8 +15,8 @@ const updateNotification = vi.fn(async (_id: string, i: Partial<Notification>) =
 	...i,
 	config: stored.config
 }));
-vi.mock('$lib/api', async (importOriginal) => {
-	const real = await importOriginal<typeof import('$lib/api')>();
+vi.mock('#lib/api/index.ts', async (importOriginal) => {
+	const real = await importOriginal<typeof import('#lib/api/index.ts')>();
 	return {
 		...real,
 		api: {
@@ -27,8 +27,8 @@ vi.mock('$lib/api', async (importOriginal) => {
 	};
 });
 
-const { i18n } = await import('$lib/i18n');
-const { session } = await import('$lib/stores/session.svelte');
+const { i18n } = await import('#lib/i18n/index.ts');
+const { session } = await import('#lib/stores/session.svelte.ts');
 const { default: Page } = await import('./+page.svelte');
 
 it.each(['smtp', 'ntfy', 'opsgenie', 'webhook', 'slack'])(

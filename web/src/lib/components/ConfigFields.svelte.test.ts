@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/svelte';
 import { tick } from 'svelte';
-import { configFromForm, monitorTypeSpecs } from '$lib/api';
+import { configFromForm, monitorTypeSpecs } from '#lib/api/index.ts';
 import ConfigFields from './ConfigFields.svelte';
 
 const fieldsOf = (type: string) => monitorTypeSpecs.find((s) => s.type === type)!.fields;

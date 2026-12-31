@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import LoadFailed from '$lib/components/LoadFailed.svelte';
+	import LoadFailed from '#lib/components/LoadFailed.svelte';
 	import {
 		api,
 		problemMessage,
@@ -8,10 +8,10 @@
 		type MaintenanceStrategy,
 		type MaintenanceWindow,
 		type Monitor
-	} from '$lib/api';
-	import { session } from '$lib/stores/session.svelte';
-	import RelativeTime from '$lib/components/RelativeTime.svelte';
-	import { absoluteTime } from '$lib/util/time';
+	} from '#lib/api/index.ts';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import RelativeTime from '#lib/components/RelativeTime.svelte';
+	import { absoluteTime } from '#lib/util/time.ts';
 	import {
 		WEEKDAY_ORDER,
 		describeRecurrence,
@@ -22,8 +22,8 @@
 		parseClock,
 		toZonedInput,
 		weekdayShortNames
-	} from '$lib/util/recurrence';
-	import { COMMON_TIMEZONES, formatDateTime, i18n, t } from '$lib/i18n';
+	} from '#lib/util/recurrence.ts';
+	import { COMMON_TIMEZONES, formatDateTime, i18n, t } from '#lib/i18n/index.ts';
 	import {
 		Checkbox,
 		EmptyState,
@@ -36,7 +36,7 @@
 		TextArea,
 		TextField,
 		toast
-	} from '$lib/design-system';
+	} from '#lib/design-system/index.ts';
 
 	const MAX_DURATION_MINUTES = 7 * 24 * 60;
 

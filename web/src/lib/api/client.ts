@@ -1371,7 +1371,7 @@ function statusPageFromWire(w: WireStatusPage): StatusPage {
  * the stores read `monitorId` and `checkedAt` off a payload carrying
  * `monitor_id` and an `at` in unix millis. The mock bus already emits the model
  * shape, so only the real socket needs these — they are exported for
- * $lib/ws/store.svelte.ts to apply as frames arrive.
+ * #lib/ws/store.svelte.ts to apply as frames arrive.
  */
 interface WireWsHeartbeat {
 	monitor_id: number;

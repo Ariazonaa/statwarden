@@ -5,7 +5,7 @@
  * user's selected timezone. Both read the active locale from the i18n store,
  * so timestamps re-render when the language or timezone changes.
  */
-import { i18n } from '$lib/i18n/store.svelte';
+import { i18n } from '#lib/i18n/store.svelte.ts';
 
 const DIVISIONS: { amount: number; unit: Intl.RelativeTimeFormatUnit }[] = [
 	{ amount: 60, unit: 'second' },

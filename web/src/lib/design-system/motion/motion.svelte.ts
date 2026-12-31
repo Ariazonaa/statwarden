@@ -2,7 +2,7 @@
  * Shared motion presets — one spring vocabulary for every component,
  * with prefers-reduced-motion respected centrally.
  */
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { Spring } from 'svelte/motion';
 import { cubicOut } from 'svelte/easing';
 import { flip, type FlipParams, type AnimationConfig } from 'svelte/animate';

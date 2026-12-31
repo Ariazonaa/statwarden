@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Changed
+
+- The web interface is built with SvelteKit 3.
+
 ## [0.2.4] - 2026-12-27
 
 ### Security

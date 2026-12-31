@@ -5,10 +5,10 @@
 	// stretched <a>); the favourite star and the selection checkbox sit above
 	// it and take their own clicks.
 	import { page } from '$app/state';
-	import { prefs } from '$lib/stores/prefs.svelte';
-	import { t, formatUptime } from '$lib/i18n';
-	import { Checkbox, HeartbeatBar, StatusPill } from '$lib/design-system';
-	import type { Monitor, Tag } from '$lib/api';
+	import { prefs } from '#lib/stores/prefs.svelte.ts';
+	import { t, formatUptime } from '#lib/i18n/index.ts';
+	import { Checkbox, HeartbeatBar, StatusPill } from '#lib/design-system/index.ts';
+	import type { Monitor, Tag } from '#lib/api/index.ts';
 
 	let {
 		monitor,

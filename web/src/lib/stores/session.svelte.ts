@@ -4,8 +4,8 @@
  * first-run → /setup).
  */
 import { goto } from '$app/navigation';
-import { api, ApiError, type User } from '$lib/api';
-import { onUnauthorized } from '$lib/api/client';
+import { api, ApiError, type User } from '#lib/api/index.ts';
+import { onUnauthorized } from '#lib/api/client.ts';
 
 class SessionStore {
 	user = $state<User | undefined>(undefined);

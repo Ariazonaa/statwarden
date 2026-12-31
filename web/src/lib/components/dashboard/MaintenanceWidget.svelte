@@ -6,11 +6,11 @@
 	 * is planned", and a list that keeps growing with finished work stops
 	 * answering it after a month.
 	 */
-	import type { MaintenanceWindow } from '$lib/api';
-	import { t } from '$lib/i18n';
-	import { formatDateTime } from '$lib/i18n';
-	import { EmptyState, Skeleton } from '$lib/design-system';
-	import { nextOccurrence, describeRecurrence, isRecurringInEffect } from '$lib/util/recurrence';
+	import type { MaintenanceWindow } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { formatDateTime } from '#lib/i18n/index.ts';
+	import { EmptyState, Skeleton } from '#lib/design-system/index.ts';
+	import { nextOccurrence, describeRecurrence, isRecurringInEffect } from '#lib/util/recurrence.ts';
 
 	interface Props {
 		windows: MaintenanceWindow[];

@@ -12,10 +12,10 @@
 	// only its pane — Kuma's mobile layout too.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { session } from '$lib/stores/session.svelte';
-	import { t } from '$lib/i18n';
-	import { PillButton } from '$lib/design-system';
-	import MonitorList from '$lib/components/monitorlist/MonitorList.svelte';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { PillButton } from '#lib/design-system/index.ts';
+	import MonitorList from '#lib/components/monitorlist/MonitorList.svelte';
 
 	let { children } = $props();
 
