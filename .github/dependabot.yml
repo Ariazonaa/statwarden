@@ -22,6 +22,11 @@ updates:
     groups:
       npm-minor:
         update-types: [minor, patch]
+    ignore:
+      # svelte-check supports TypeScript 7 only experimentally so far, through a
+      # separate content mapper. Drop this once that support is stable.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
 
   # Every action is pinned by commit SHA, with the version it stands for in a
   # trailing comment; Dependabot moves both. They move together, so one pull
