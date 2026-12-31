@@ -3,11 +3,11 @@
  * drag-and-drop ordering, and the dashboard's widget arrangement. All backed by
  * localStorage so choices survive reloads.
  *
- * See $lib/dashboard/layout for why the dashboard arrangement lives here rather
+ * See #lib/dashboard/layout for why the dashboard arrangement lives here rather
  * than on the server.
  */
-import { browser } from '$app/environment';
-import { defaultLayout, sanitizeLayout, type Widget } from '$lib/dashboard/layout';
+import { browser } from '$app/env';
+import { defaultLayout, sanitizeLayout, type Widget } from '#lib/dashboard/layout.ts';
 
 export type Density = 'comfortable' | 'compact';
 

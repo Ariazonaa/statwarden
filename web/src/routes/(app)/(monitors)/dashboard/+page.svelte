@@ -12,17 +12,17 @@
 		type AuditEntry,
 		type CertificateRow,
 		type MaintenanceWindow
-	} from '$lib/api';
-	import { monitors } from '$lib/stores/monitors.svelte';
-	import { monitorList } from '$lib/stores/monitorList.svelte';
-	import { prefs } from '$lib/stores/prefs.svelte';
-	import { session } from '$lib/stores/session.svelte';
-	import WidgetFrame from '$lib/components/dashboard/WidgetFrame.svelte';
-	import MonitorListWidget from '$lib/components/dashboard/MonitorListWidget.svelte';
-	import CertificateWidget from '$lib/components/dashboard/CertificateWidget.svelte';
-	import MaintenanceWidget from '$lib/components/dashboard/MaintenanceWidget.svelte';
-	import ActivityWidget from '$lib/components/dashboard/ActivityWidget.svelte';
-	import EventsWidget from '$lib/components/dashboard/EventsWidget.svelte';
+	} from '#lib/api/index.ts';
+	import { monitors } from '#lib/stores/monitors.svelte.ts';
+	import { monitorList } from '#lib/stores/monitorList.svelte.ts';
+	import { prefs } from '#lib/stores/prefs.svelte.ts';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import WidgetFrame from '#lib/components/dashboard/WidgetFrame.svelte';
+	import MonitorListWidget from '#lib/components/dashboard/MonitorListWidget.svelte';
+	import CertificateWidget from '#lib/components/dashboard/CertificateWidget.svelte';
+	import MaintenanceWidget from '#lib/components/dashboard/MaintenanceWidget.svelte';
+	import ActivityWidget from '#lib/components/dashboard/ActivityWidget.svelte';
+	import EventsWidget from '#lib/components/dashboard/EventsWidget.svelte';
 	import {
 		addWidget,
 		availableWidgets,
@@ -33,9 +33,9 @@
 		setWidth,
 		widgetSpec,
 		type WidgetType
-	} from '$lib/dashboard/layout';
-	import { t } from '$lib/i18n';
-	import { EmptyState, Modal, PillButton, monitorStatuses } from '$lib/design-system';
+	} from '#lib/dashboard/layout.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { EmptyState, Modal, PillButton, monitorStatuses } from '#lib/design-system/index.ts';
 
 	// Widget data that does not come from the monitors store. All three are
 	// fetched unconditionally rather than per widget: they are two small requests, and

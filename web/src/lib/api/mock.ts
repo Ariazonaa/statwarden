@@ -59,7 +59,7 @@ import type {
 	PublicBucket,
 	OverallStatus
 } from './types';
-import type { WsEnvelope } from '$lib/ws/store.svelte';
+import type { WsEnvelope } from '#lib/ws/store.svelte.ts';
 
 // ---- seed helpers ---------------------------------------------------------
 

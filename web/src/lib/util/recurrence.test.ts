@@ -18,7 +18,7 @@ import {
 	parseClock,
 	toZonedInput
 } from './recurrence';
-import type { MaintenanceRecurrence } from '$lib/api/types';
+import type { MaintenanceRecurrence } from '#lib/api/types.ts';
 
 const rec = (over: Partial<MaintenanceRecurrence> = {}): MaintenanceRecurrence => ({
 	weekdays: [1],

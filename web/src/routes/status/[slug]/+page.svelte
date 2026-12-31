@@ -8,20 +8,20 @@
 	// updates arrive on the public status-page:{slug} WebSocket topic.
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { api, problemStatus } from '$lib/api';
-	import { bucketLabelKey, bucketTone } from '$lib/components/statuspage/bars';
+	import { api, problemStatus } from '#lib/api/index.ts';
+	import { bucketLabelKey, bucketTone } from '#lib/components/statuspage/bars.ts';
 	import type {
 		PublicPage,
 		PublicMonitorView,
 		PublicDayBar,
 		PublicMaintenance,
 		PublicRange
-	} from '$lib/api/types';
-	import type { IncidentStatus, IncidentSeverity } from '$lib/api/types';
-	import Postmortem from '$lib/components/statuspage/Postmortem.svelte';
-	import { ws } from '$lib/ws/store.svelte';
-	import { t, i18n, formatUptime, type Locale, type MessageKey } from '$lib/i18n';
-	import { absoluteTime, relativeTime } from '$lib/util/time';
+	} from '#lib/api/types.ts';
+	import type { IncidentStatus, IncidentSeverity } from '#lib/api/types.ts';
+	import Postmortem from '#lib/components/statuspage/Postmortem.svelte';
+	import { ws } from '#lib/ws/store.svelte.ts';
+	import { t, i18n, formatUptime, type Locale, type MessageKey } from '#lib/i18n/index.ts';
+	import { absoluteTime, relativeTime } from '#lib/util/time.ts';
 	import {
 		GlassCard,
 		HeatmapBars,
@@ -31,8 +31,8 @@
 		PillButton,
 		TextField,
 		Skeleton
-	} from '$lib/design-system';
-	import type { MonitorStatus } from '$lib/design-system';
+	} from '#lib/design-system/index.ts';
+	import type { MonitorStatus } from '#lib/design-system/index.ts';
 
 	const slug = $derived(page.params.slug ?? '');
 

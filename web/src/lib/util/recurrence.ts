@@ -10,9 +10,9 @@
  * rather than a fixed UTC offset. Getting that wrong here would show an
  * operator a next-occurrence an hour away from the one the engine will use.
  */
-import { i18n, t } from '$lib/i18n/store.svelte';
+import { i18n, t } from '#lib/i18n/store.svelte.ts';
 import { humanDuration } from './time';
-import type { MaintenanceRecurrence } from '$lib/api/types';
+import type { MaintenanceRecurrence } from '#lib/api/types.ts';
 
 /** Parse the strict `HH:MM` the server accepts. Returns null on anything else. */
 export function parseClock(value: string): { hour: number; minute: number } | null {

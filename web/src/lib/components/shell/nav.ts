@@ -1,4 +1,4 @@
-import type { MessageKey } from '$lib/i18n';
+import type { MessageKey } from '#lib/i18n/index.ts';
 
 /** Primary navigation model shared by the sidebar and command palette. */
 export interface NavEntry {

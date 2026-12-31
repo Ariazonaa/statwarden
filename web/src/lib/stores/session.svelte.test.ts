@@ -3,13 +3,13 @@
  * still looks signed in while every request behind it fails.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { User } from '$lib/api';
+import type { User } from '#lib/api/index.ts';
 
 const goto = vi.fn();
 vi.mock('$app/navigation', () => ({ goto: (...a: unknown[]) => goto(...a) }));
 
 const { session } = await import('./session.svelte');
-const { reportUnauthorized } = await import('$lib/api/client');
+const { reportUnauthorized } = await import('#lib/api/client.ts');
 
 const ada: User = {
 	id: '1',

@@ -17,8 +17,8 @@
  * to the compiler: when changing a mapper here, change the mock in the same
  * commit.
  */
-import type { MonitorStatus } from '$lib/design-system';
-import type { MessageKey } from '$lib/i18n';
+import type { MonitorStatus } from '#lib/design-system/index.ts';
+import type { MessageKey } from '#lib/i18n/index.ts';
 
 export type { MonitorStatus };
 

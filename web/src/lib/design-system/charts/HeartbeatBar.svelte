@@ -11,7 +11,7 @@
 	// Colour is not the only signal: the strip carries an aria-label that
 	// counts the checks per status.
 	import type { MonitorStatus } from '../tokens/tokens.js';
-	import { t } from '$lib/i18n';
+	import { t } from '#lib/i18n/index.ts';
 
 	interface Props {
 		/** Statuses, oldest first. */

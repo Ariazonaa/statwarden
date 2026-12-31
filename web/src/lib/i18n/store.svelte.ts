@@ -10,7 +10,7 @@
  *   browser's `navigator.languages` on first visit.
  * - Timestamps honour a user-selected IANA timezone (or the browser's).
  */
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { en, type MessageKey, type Messages } from './locales/en';
 import { de } from './locales/de';
 

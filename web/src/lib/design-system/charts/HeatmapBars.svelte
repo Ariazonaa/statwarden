@@ -4,7 +4,7 @@
 	// Status is never colour-alone — the tooltip names it and an
 	// aria-label carries it for assistive tech.
 	import type { MonitorStatus } from '../tokens/tokens.js';
-	import { t } from '$lib/i18n';
+	import { t } from '#lib/i18n/index.ts';
 
 	export interface HeatmapBar {
 		/** e.g. "Jul 18" */

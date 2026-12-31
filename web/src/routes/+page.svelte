@@ -3,8 +3,8 @@
 	// first-run setup, login, or the dashboard.
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { session } from '$lib/stores/session.svelte';
-	import { BrandMark, Skeleton } from '$lib/design-system';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import { BrandMark, Skeleton } from '#lib/design-system/index.ts';
 
 	onMount(async () => {
 		await session.load();

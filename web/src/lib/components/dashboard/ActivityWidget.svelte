@@ -8,10 +8,10 @@
 	 * than an absent one — but it is not stripped from the stored layout, so an
 	 * admin who is temporarily demoted finds their dashboard as they left it.
 	 */
-	import type { AuditEntry } from '$lib/api';
-	import RelativeTime from '$lib/components/RelativeTime.svelte';
-	import { t } from '$lib/i18n';
-	import { EmptyState, Skeleton } from '$lib/design-system';
+	import type { AuditEntry } from '#lib/api/index.ts';
+	import RelativeTime from '#lib/components/RelativeTime.svelte';
+	import { t } from '#lib/i18n/index.ts';
+	import { EmptyState, Skeleton } from '#lib/design-system/index.ts';
 
 	interface Props {
 		entries: AuditEntry[];

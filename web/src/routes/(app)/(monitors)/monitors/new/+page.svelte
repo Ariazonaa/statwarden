@@ -4,10 +4,10 @@
 	// fields from the prop exactly once (untrack) and would otherwise render empty.
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { api, type Monitor } from '$lib/api';
-	import MonitorForm from '$lib/components/MonitorForm.svelte';
-	import { t } from '$lib/i18n';
-	import { Skeleton, toast } from '$lib/design-system';
+	import { api, type Monitor } from '#lib/api/index.ts';
+	import MonitorForm from '#lib/components/MonitorForm.svelte';
+	import { t } from '#lib/i18n/index.ts';
+	import { Skeleton, toast } from '#lib/design-system/index.ts';
 
 	const cloneId = page.url.searchParams.get('clone') ?? '';
 

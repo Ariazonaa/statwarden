@@ -2,9 +2,9 @@
 	// Slides in when the live WebSocket connection drops; reflects the
 	// auto-reconnect/backoff state from the ws store.
 	import { fly } from 'svelte/transition';
-	import { ws } from '$lib/ws/store.svelte';
-	import { t } from '$lib/i18n';
-	import { safeDuration } from '$lib/design-system';
+	import { ws } from '#lib/ws/store.svelte.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { safeDuration } from '#lib/design-system/index.ts';
 
 	const visible = $derived(ws.connection === 'reconnecting' || ws.connection === 'connecting');
 	const message = $derived(

@@ -3,8 +3,8 @@
 	// (it is the same component the desktop keeps on the left); on a phone this
 	// route is the one where the layout shows it. On a wide screen the list is
 	// already beside this pane, so the pane only points at it.
-	import { t } from '$lib/i18n';
-	import { EmptyState } from '$lib/design-system';
+	import { t } from '#lib/i18n/index.ts';
+	import { EmptyState } from '#lib/design-system/index.ts';
 </script>
 
 <svelte:head><title>{t('shell.list')} · Statwarden</title></svelte:head>

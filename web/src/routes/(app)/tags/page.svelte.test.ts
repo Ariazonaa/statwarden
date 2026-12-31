@@ -10,12 +10,12 @@ import { tick } from 'svelte';
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
 const listTags = vi.fn();
-vi.mock('$lib/api', async (importOriginal) => {
-	const real = await importOriginal<typeof import('$lib/api')>();
+vi.mock('#lib/api/index.ts', async (importOriginal) => {
+	const real = await importOriginal<typeof import('#lib/api/index.ts')>();
 	return { ...real, api: { ...real.api, listTags: () => listTags() } };
 });
 
-const { i18n } = await import('$lib/i18n');
+const { i18n } = await import('#lib/i18n/index.ts');
 const { default: Page } = await import('./+page.svelte');
 
 describe('tags screen first load', () => {

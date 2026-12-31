@@ -4,10 +4,10 @@
  */
 import { afterEach, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import type { WsEnvelope } from '$lib/ws/store.svelte';
+import type { WsEnvelope } from '#lib/ws/store.svelte.ts';
 
 const handlers = new Set<(env: WsEnvelope) => void>();
-vi.mock('$lib/ws/store.svelte', () => ({
+vi.mock('#lib/ws/store.svelte.ts', () => ({
 	ws: {
 		on: (h: (env: WsEnvelope) => void) => {
 			handlers.add(h);
@@ -30,8 +30,8 @@ const monitorEvents = vi.fn(async ({ offset }: { limit: number; offset: number }
 		}
 	]
 }));
-vi.mock('$lib/api', async (importOriginal) => {
-	const real = await importOriginal<typeof import('$lib/api')>();
+vi.mock('#lib/api/index.ts', async (importOriginal) => {
+	const real = await importOriginal<typeof import('#lib/api/index.ts')>();
 	return {
 		...real,
 		api: {
@@ -41,7 +41,7 @@ vi.mock('$lib/api', async (importOriginal) => {
 	};
 });
 
-const { i18n } = await import('$lib/i18n');
+const { i18n } = await import('#lib/i18n/index.ts');
 const { default: EventsWidget } = await import('./EventsWidget.svelte');
 
 afterEach(() => vi.useRealTimers());

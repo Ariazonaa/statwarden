@@ -15,7 +15,7 @@
  * publishing English section headings would be the odd one out on its own page.
  */
 
-import type { MessageKey } from '$lib/i18n';
+import type { MessageKey } from '#lib/i18n/index.ts';
 
 export interface PostmortemTemplateInput {
 	title: string;

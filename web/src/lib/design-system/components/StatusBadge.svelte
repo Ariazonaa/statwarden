@@ -2,7 +2,7 @@
 	// Tinted status pill for every monitor state, with icon and
 	// (for "down") an attention pulse.
 	import type { MonitorStatus } from '../tokens/tokens.js';
-	import { t } from '$lib/i18n';
+	import { t } from '#lib/i18n/index.ts';
 
 	interface Props {
 		status: MonitorStatus;

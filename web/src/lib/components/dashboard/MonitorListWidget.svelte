@@ -12,9 +12,9 @@
 	 * store, which the WebSocket already keeps live. A widget that polled would
 	 * put the dashboard's refresh rate back under the operator's nose.
 	 */
-	import type { Monitor } from '$lib/api';
-	import { t, formatUptime } from '$lib/i18n';
-	import { EmptyState, Sparkline, StatusBadge } from '$lib/design-system';
+	import type { Monitor } from '#lib/api/index.ts';
+	import { t, formatUptime } from '#lib/i18n/index.ts';
+	import { EmptyState, Sparkline, StatusBadge } from '#lib/design-system/index.ts';
 
 	/* Plain <a href>, no click handler. SvelteKit's client router already
 	   intercepts an internal link; calling preventDefault and goto() by hand does

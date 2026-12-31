@@ -8,7 +8,7 @@
  * ## Why localStorage and not the server
  *
  * This joins card density, favourites and the manual monitor order in
- * `$lib/stores/prefs.svelte.ts`, all of which already live in localStorage. A
+ * `#lib/stores/prefs.svelte.ts`, all of which already live in localStorage. A
  * dashboard arrangement is the same class of thing: a per-person, per-browser
  * view preference that nobody else needs to read and that no server rule
  * depends on. Splitting personalisation across two stores — half in
@@ -21,7 +21,7 @@
  * same deal favourites already have.
  */
 
-import type { MessageKey } from '$lib/i18n';
+import type { MessageKey } from '#lib/i18n/index.ts';
 
 /**
  * The widget catalogue.

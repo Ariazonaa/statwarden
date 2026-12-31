@@ -5,7 +5,7 @@
  * an uptime figure and a per-check bar — computed from the monitors inside it.
  * Pure functions, so the rules are tested without rendering anything.
  */
-import type { Monitor, MonitorStatus } from '$lib/api';
+import type { Monitor, MonitorStatus } from '#lib/api/index.ts';
 
 /**
  * Severity order for "the worst state wins". Paused ranks lowest: a folder

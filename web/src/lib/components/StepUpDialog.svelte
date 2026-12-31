@@ -8,10 +8,10 @@
 	// owner changing their password, so the server (internal/api/reauth.go)
 	// demands the password again, plus a code when 2FA is on. This is the one
 	// place the prompt is built, because four hand-rolled copies would drift.
-	import { Modal, PillButton, TextField, toast } from '$lib/design-system';
-	import { t } from '$lib/i18n';
-	import { problemMessage, problemStatus, type StepUpConfirmation } from '$lib/api';
-	import { session } from '$lib/stores/session.svelte';
+	import { Modal, PillButton, TextField, toast } from '#lib/design-system/index.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { problemMessage, problemStatus, type StepUpConfirmation } from '#lib/api/index.ts';
+	import { session } from '#lib/stores/session.svelte.ts';
 
 	let {
 		open = $bindable(false),

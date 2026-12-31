@@ -21,7 +21,7 @@
 	// of cards into one settings page. They keep their headings and actions.
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
-	import { t } from '$lib/i18n';
+	import { t } from '#lib/i18n/index.ts';
 
 	let {
 		sections,
@@ -56,7 +56,7 @@
 				class="sitem ds-focusable"
 				href="?s={s.id}"
 				aria-current={s.id === current ? 'page' : undefined}
-				data-sveltekit-noscroll
+				data-sveltekit-reset="false"
 			>
 				<svg viewBox="0 0 24 24" aria-hidden="true">
 					<path

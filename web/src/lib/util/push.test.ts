@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { pushUrl, pushCurl, rememberPushToken, takePushToken } from './push';
-import { mockApi } from '$lib/api/mock';
+import { mockApi } from '#lib/api/mock.ts';
 
 describe('push URL helpers', () => {
 	it('builds the heartbeat URL from the origin the browser is using', () => {

@@ -22,17 +22,6 @@ updates:
     groups:
       npm-minor:
         update-types: [minor, patch]
-    ignore:
-      # @sveltejs/kit 2 accepts TypeScript up to 6 as a peer, so a major bump
-      # fails npm ci until the SvelteKit upgrade lifts that range.
-      - dependency-name: typescript
-        update-types: [version-update:semver-major]
-      # adapter-static 4 requires @sveltejs/kit 3; it comes with that migration.
-      - dependency-name: "@sveltejs/adapter-static"
-        update-types: [version-update:semver-major]
-      # SvelteKit 3 is a framework migration, done as its own change.
-      - dependency-name: "@sveltejs/kit"
-        update-types: [version-update:semver-major]
 
   # Every action is pinned by commit SHA, with the version it stands for in a
   # trailing comment; Dependabot moves both. They move together, so one pull

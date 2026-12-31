@@ -5,20 +5,20 @@
  */
 import { afterEach, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
-import type { PublicPage } from '$lib/api';
+import type { PublicPage } from '#lib/api/index.ts';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$app/state', () => ({
 	page: { url: new URL('http://localhost/status/public'), params: { slug: 'public' } }
 }));
-vi.mock('$lib/ws/store.svelte', () => ({
+vi.mock('#lib/ws/store.svelte.ts', () => ({
 	ws: { connect: () => {}, subscribe: () => () => {}, on: () => () => {} }
 }));
 
 let bucket: 'hour' | 'day' | 'month';
 let start: string;
-vi.mock('$lib/api', async (importOriginal) => {
-	const real = await importOriginal<typeof import('$lib/api')>();
+vi.mock('#lib/api/index.ts', async (importOriginal) => {
+	const real = await importOriginal<typeof import('#lib/api/index.ts')>();
 	return {
 		...real,
 		api: {
@@ -54,7 +54,7 @@ vi.mock('$lib/api', async (importOriginal) => {
 	};
 });
 
-const { i18n } = await import('$lib/i18n');
+const { i18n } = await import('#lib/i18n/index.ts');
 const { default: Page } = await import('./+page.svelte');
 
 afterEach(() => i18n.setTimezone(null));

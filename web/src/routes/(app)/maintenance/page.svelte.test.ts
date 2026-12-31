@@ -5,7 +5,7 @@
  */
 import { expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import type { MaintenanceWindow } from '$lib/api';
+import type { MaintenanceWindow } from '#lib/api/index.ts';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
@@ -24,8 +24,8 @@ const updateMaintenance = vi.fn(async (_id: string, i: Partial<MaintenanceWindow
 	...window_,
 	...i
 }));
-vi.mock('$lib/api', async (importOriginal) => {
-	const real = await importOriginal<typeof import('$lib/api')>();
+vi.mock('#lib/api/index.ts', async (importOriginal) => {
+	const real = await importOriginal<typeof import('#lib/api/index.ts')>();
 	return {
 		...real,
 		api: {
@@ -37,8 +37,8 @@ vi.mock('$lib/api', async (importOriginal) => {
 	};
 });
 
-const { i18n } = await import('$lib/i18n');
-const { session } = await import('$lib/stores/session.svelte');
+const { i18n } = await import('#lib/i18n/index.ts');
+const { session } = await import('#lib/stores/session.svelte.ts');
 const { default: Page } = await import('./+page.svelte');
 
 it('keeps the bounds of a recurring series when something else is edited', async () => {

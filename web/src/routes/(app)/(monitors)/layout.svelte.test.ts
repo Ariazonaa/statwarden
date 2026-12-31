@@ -29,7 +29,7 @@ vi.mock('$app/state', () => ({
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 // The list is the left column and has nothing to do with the pane; the real one
 // starts the monitors store and a WebSocket.
-vi.mock('$lib/components/monitorlist/MonitorList.svelte', () => ({ default: () => {} }));
+vi.mock('#lib/components/monitorlist/MonitorList.svelte', () => ({ default: () => {} }));
 
 import Layout from './+layout.svelte';
 

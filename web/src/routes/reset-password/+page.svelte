@@ -14,9 +14,9 @@
 	// from a mailed link, so this routes to /login.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { api, problemStatus, problemMessage } from '$lib/api';
-	import { t } from '$lib/i18n';
-	import { GlassPanel, PillButton, TextField, toast } from '$lib/design-system';
+	import { api, problemStatus, problemMessage } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { GlassPanel, PillButton, TextField, toast } from '#lib/design-system/index.ts';
 
 	// Read once, at construction: the token must not change under the form.
 	const token = page.url.searchParams.get('token') ?? '';

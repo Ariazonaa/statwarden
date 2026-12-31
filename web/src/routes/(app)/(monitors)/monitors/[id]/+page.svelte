@@ -13,15 +13,15 @@
 		type MonitorBadge,
 		type StateEvent,
 		type Tag
-	} from '$lib/api';
-	import { monitors } from '$lib/stores/monitors.svelte';
-	import { session } from '$lib/stores/session.svelte';
-	import { ws, type WsEnvelope } from '$lib/ws/store.svelte';
-	import RelativeTime from '$lib/components/RelativeTime.svelte';
-	import { humanDuration } from '$lib/util/time';
-	import { renderMarkdown } from '$lib/util/markdown';
-	import { pushUrl, pushCurl, takePushToken } from '$lib/util/push';
-	import { t, formatDateTime, formatUptime } from '$lib/i18n';
+	} from '#lib/api/index.ts';
+	import { monitors } from '#lib/stores/monitors.svelte.ts';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import { ws, type WsEnvelope } from '#lib/ws/store.svelte.ts';
+	import RelativeTime from '#lib/components/RelativeTime.svelte';
+	import { humanDuration } from '#lib/util/time.ts';
+	import { renderMarkdown } from '#lib/util/markdown.ts';
+	import { pushUrl, pushCurl, takePushToken } from '#lib/util/push.ts';
+	import { t, formatDateTime, formatUptime } from '#lib/i18n/index.ts';
 	import {
 		EmptyState,
 		GlassCard,
@@ -33,7 +33,7 @@
 		Skeleton,
 		StatusPill,
 		toast
-	} from '$lib/design-system';
+	} from '#lib/design-system/index.ts';
 
 	const id = $derived(page.params.id ?? '');
 
@@ -628,7 +628,7 @@
 			     supports no raw-HTML or link syntax, so nothing an author types can
 			     become a tag or an href. Never swap it for a general Markdown
 			     library without a sanitiser — a description is written by a writer
-			     and read by viewers. See $lib/util/markdown.ts. -->
+			     and read by viewers. See #lib/util/markdown.ts. -->
 			<div class="md">{@html renderMarkdown(monitor.description)}</div>
 		</GlassCard>
 	{/if}

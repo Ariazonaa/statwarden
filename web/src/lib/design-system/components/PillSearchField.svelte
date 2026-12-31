@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
+	import { t } from '#lib/i18n/index.ts';
 	// Pill-shaped search field on a glass background, with a clear button
 	// and optional keyboard-shortcut hint chip.
 	import Kbd from './Kbd.svelte';

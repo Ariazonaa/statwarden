@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
+	import { t } from '#lib/i18n/index.ts';
 	// Ctrl/Cmd+K command overlay: glass panel, fuzzy-ish filtering,
 	// grouped results, full keyboard navigation.
 	import { fade, scale } from 'svelte/transition';

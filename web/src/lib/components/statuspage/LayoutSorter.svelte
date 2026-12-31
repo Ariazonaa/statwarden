@@ -10,9 +10,15 @@
 	// cross-group moves stay reachable without a pointer. Every move is announced
 	// in a live region.
 	import { flushSync, tick, untrack } from 'svelte';
-	import { DragGrip, createSpring, glassFlip, safeDuration, duration } from '$lib/design-system';
-	import { t, type MessageKey } from '$lib/i18n';
-	import type { StatusPageLayoutOrder } from '$lib/api';
+	import {
+		DragGrip,
+		createSpring,
+		glassFlip,
+		safeDuration,
+		duration
+	} from '#lib/design-system/index.ts';
+	import { t, type MessageKey } from '#lib/i18n/index.ts';
+	import type { StatusPageLayoutOrder } from '#lib/api/index.ts';
 	import { type Container, toOrder, moveGroup, moveMonitor } from './layout';
 
 	interface Props {

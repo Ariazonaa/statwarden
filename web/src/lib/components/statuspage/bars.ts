@@ -1,8 +1,8 @@
 // Pure mapping from a status-page uptime bucket to what the heatmap should show.
 // In a plain module, like layout.ts, so it can be tested without rendering.
-import type { PublicDayBar } from '$lib/api';
-import type { MessageKey } from '$lib/i18n';
-import type { MonitorStatus } from '$lib/design-system/tokens/tokens';
+import type { PublicDayBar } from '#lib/api/index.ts';
+import type { MessageKey } from '#lib/i18n/index.ts';
+import type { MonitorStatus } from '#lib/design-system/tokens/tokens.ts';
 
 /** The bucket vocabulary the server sends (see buildBars in the Go API). */
 export type BucketStatus = PublicDayBar['status'];

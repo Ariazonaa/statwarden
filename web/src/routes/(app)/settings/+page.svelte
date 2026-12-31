@@ -12,14 +12,14 @@
 		type Settings,
 		type StepUpConfirmation,
 		type WebhookFeed
-	} from '$lib/api';
-	import { configExportUrl, slaReportUrl, type ReportRange } from '$lib/api/client';
-	import { session } from '$lib/stores/session.svelte';
-	import { monitors } from '$lib/stores/monitors.svelte';
-	import RelativeTime from '$lib/components/RelativeTime.svelte';
-	import StepUpDialog from '$lib/components/StepUpDialog.svelte';
-	import WebhookSettings from '$lib/components/WebhookSettings.svelte';
-	import SettingsShell, { type SettingsSection } from '$lib/components/shell/SettingsShell.svelte';
+	} from '#lib/api/index.ts';
+	import { configExportUrl, slaReportUrl, type ReportRange } from '#lib/api/client.ts';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import { monitors } from '#lib/stores/monitors.svelte.ts';
+	import RelativeTime from '#lib/components/RelativeTime.svelte';
+	import StepUpDialog from '#lib/components/StepUpDialog.svelte';
+	import WebhookSettings from '#lib/components/WebhookSettings.svelte';
+	import SettingsShell, { type SettingsSection } from '#lib/components/shell/SettingsShell.svelte';
 	import {
 		t,
 		i18n,
@@ -28,7 +28,7 @@
 		LOCALES,
 		formatDateTime,
 		formatNumber
-	} from '$lib/i18n';
+	} from '#lib/i18n/index.ts';
 	import {
 		BrandMark,
 		Checkbox,
@@ -39,7 +39,7 @@
 		Skeleton,
 		TextField,
 		toast
-	} from '$lib/design-system';
+	} from '#lib/design-system/index.ts';
 
 	let settings = $state<Settings | undefined>(undefined);
 	let sessions = $state<Session[]>([]);

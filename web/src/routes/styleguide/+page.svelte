@@ -43,9 +43,9 @@
 		type HeatmapBar,
 		type MonitorStatus,
 		type ThemePreference
-	} from '$lib/design-system';
-	import LayoutSorter from '$lib/components/statuspage/LayoutSorter.svelte';
-	import type { Container } from '$lib/components/statuspage/layout';
+	} from '#lib/design-system/index.ts';
+	import LayoutSorter from '#lib/components/statuspage/LayoutSorter.svelte';
+	import type { Container } from '#lib/components/statuspage/layout.ts';
 
 	// ---- theme control ------------------------------------------------
 	const themeSegments = [

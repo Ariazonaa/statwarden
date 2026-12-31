@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { api, ApiError } from '$lib/api';
-	import { session } from '$lib/stores/session.svelte';
-	import { t } from '$lib/i18n';
-	import { GlassPanel, PillButton, TextField, toast } from '$lib/design-system';
+	import { api, ApiError } from '#lib/api/index.ts';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { GlassPanel, PillButton, TextField, toast } from '#lib/design-system/index.ts';
 
 	let setupToken = $state('');
 	let username = $state('admin');

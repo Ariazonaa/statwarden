@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { meanUptime, mergeBeats, worstStatus } from './aggregate';
-import type { MonitorStatus } from '$lib/api';
+import type { MonitorStatus } from '#lib/api/index.ts';
 
 describe('worstStatus', () => {
 	it('lets the most severe state win', () => {

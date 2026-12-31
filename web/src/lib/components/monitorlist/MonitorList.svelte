@@ -19,12 +19,12 @@
 		type MonitorGroup,
 		type Notification,
 		type Tag
-	} from '$lib/api';
-	import { monitors } from '$lib/stores/monitors.svelte';
-	import { monitorList, type ListSort } from '$lib/stores/monitorList.svelte';
-	import { prefs } from '$lib/stores/prefs.svelte';
-	import { session } from '$lib/stores/session.svelte';
-	import { t, formatUptime } from '$lib/i18n';
+	} from '#lib/api/index.ts';
+	import { monitors } from '#lib/stores/monitors.svelte.ts';
+	import { monitorList, type ListSort } from '#lib/stores/monitorList.svelte.ts';
+	import { prefs } from '#lib/stores/prefs.svelte.ts';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import { t, formatUptime } from '#lib/i18n/index.ts';
 	import {
 		Checkbox,
 		EmptyState,
@@ -37,7 +37,7 @@
 		TextField,
 		monitorStatuses,
 		toast
-	} from '$lib/design-system';
+	} from '#lib/design-system/index.ts';
 	import MonitorRow from './MonitorRow.svelte';
 	import { meanUptime, mergeBeats, worstStatus } from './aggregate';
 

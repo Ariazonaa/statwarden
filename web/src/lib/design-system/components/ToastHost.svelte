@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
+	import { t } from '#lib/i18n/index.ts';
 	// Renders the toast stack (bottom-centre) with springy fly-in and
 	// FLIP re-stacking. Mount once in the app shell.
 	import { fly } from 'svelte/transition';

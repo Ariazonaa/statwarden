@@ -2,7 +2,7 @@
 	// Relative timestamp ("3 min ago") with the absolute time in a tooltip.
 	// Re-renders every 30s so "ago" stays fresh.
 	import { onMount } from 'svelte';
-	import { relativeTime, absoluteTime } from '$lib/util/time';
+	import { relativeTime, absoluteTime } from '#lib/util/time.ts';
 
 	let { value, class: className = '' }: { value?: string | number | Date | null; class?: string } =
 		$props();
